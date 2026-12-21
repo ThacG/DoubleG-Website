@@ -4,6 +4,13 @@
   functions = "netlify/functions"
 [build.environment]
   NODE_VERSION = "22"
+# Keep production visitors on the same origin for Discord sign-in.
+[[redirects]]
+  from = "https://doublegstudios.netlify.app/*"
+  to = "https://doubleg.cc/:splat"
+  status = 301
+  force = true
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
