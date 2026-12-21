@@ -1,3 +1,5 @@
+import { Dashboard, Playtest, Challenges, Inbox } from "./Dashboard";
+import { Security } from "./Security";
 import { validate, FormIssue, authIssue } from "./authFields.mjs";
 import { InlineForm } from "./InlineForm";
 import "./auth.css";
@@ -108,6 +110,7 @@ function Login({ path, user }) {
     [seen, touch] = useState({}),
     [problem, report] = useState(null),
     [notice, notify] = useState("");
+  const [stepUp, needCode] = useState(false);
   const verified = useRef(null),
     signupId = useRef(null),
     form = useRef<HTMLFormElement>(null);
@@ -236,8 +239,14 @@ function Login({ path, user }) {
           token,
           signupId.current,
         );
-        if (recovery) advance("new");
-        else go("/account");
+        if (recovery) {
+          const {
+            data: { session },
+          } = await api.getSession();
+          if (session?.user.factors?.some((f) => f.status === "verified"))
+            needCode(true);
+          advance("new");
+        } else go("/account");
       } else if (stage === "new") {
         await changePassword(api, verified.current, password, repeat);
         verified.current = null;
@@ -258,6 +267,7 @@ function Login({ path, user }) {
       }
     });
   }
+  if (stepUp) return <Security unlock={() => needCode(false)} />;
   return (
     <main className="login">
       <section className="panel">
@@ -669,6 +679,9 @@ export function Portal({ path }) {
     [loading, H] = useState(!!auth),
     [bot, B] = useState("Yuki");
   const active = useRef(null);
+  const [verify, setVerify] = useState(false),
+    [query, search] = useState(""),
+    [filter, setFilter] = useState("");
   let [servers, setServers] = useState([]),
     [serverIndex, selectServer] = useState(() => {
       try {
@@ -749,6 +762,11 @@ export function Portal({ path }) {
       const info = await res.json().catch(() => null);
       if (active.current !== session.user.id) return;
       if (Array.isArray(info?.servers)) setServers(info.servers);
+      if (res.status === 403 && info?.mfa) {
+        D(null);
+        setVerify(true);
+        return;
+      }
       if (res.status === 401)
         throw new FormIssue("Your session expired. Sign in again.");
       if (res.status === 429)
@@ -769,20 +787,31 @@ export function Portal({ path }) {
             : "The studio couldn’t complete your request. Check the details and try again.",
         );
       D(info);
-      if (index !== serverIndex) go("/account");
+      if (index !== serverIndex)
+        go(path.startsWith("/dashboard") ? "/dashboard" : "/account");
       if (body.action)
         N(
-          body.action === "comment"
-            ? "Comment awaiting founder review."
-            : body.action === "moderate"
-              ? "Queued for founder approval."
-              : body.action === "clock"
-                ? "Available rewards collected."
-                : ["launch", "finish", "next", "bank"].includes(body.action)
-                  ? ""
-                  : body.action === "pitch"
-                    ? "Idea sent to Yuki."
-                    : "Saved. Discord and the website share this change.",
+          body.action === "bot9"
+            ? "Saved. Worker settings apply on the next cycle."
+            : body.action === "retry9"
+              ? "Role sync queued."
+              : body.action === "apply9"
+                ? "Application submitted. Look for a decision in your inbox."
+                : body.action === "open"
+                  ? "Private ticket opened. Follow the ticket link to continue in Discord."
+                  : body.action === "comment"
+                    ? "Comment awaiting founder review."
+                    : body.action === "moderate"
+                      ? "Queued for founder approval."
+                      : body.action === "clock"
+                        ? "Available rewards collected."
+                        : ["launch", "finish", "next", "bank"].includes(
+                              body.action,
+                            )
+                          ? ""
+                          : body.action === "pitch"
+                            ? "Idea sent to Yuki."
+                            : "Saved. Discord and the website share this change.",
         );
       return info;
     } catch (e) {
@@ -821,6 +850,7 @@ export function Portal({ path }) {
         }, 0);
       } else if (!s) {
         D(null);
+        setVerify(false);
         H(false);
         prev = "";
       }
@@ -830,6 +860,16 @@ export function Portal({ path }) {
       subscription.unsubscribe();
     };
   }, []);
+  if (verify)
+    return (
+      <Security
+        unlock={() => {
+          setVerify(false);
+          H(true);
+          send();
+        }}
+      />
+    );
   if (isAuthPage) return <Login path={path} user={user} />;
   let community = path === "/community",
     admin = path.startsWith("/admin"),
@@ -838,7 +878,14 @@ export function Portal({ path }) {
   const game = ["/workshop", "/contracts"].includes(path);
   if (
     !game &&
-    !["/hub", "/ideas", "/admin/settings"].includes(path) &&
+    ![
+      "/hub",
+      "/ideas",
+      "/inbox",
+      "/playtest",
+      "/challenges",
+      "/admin/settings",
+    ].includes(path) &&
     !community &&
     !admin &&
     !dash &&
@@ -954,6 +1001,11 @@ export function Portal({ path }) {
         }
       >
         {chooser}
+        {user && (
+          <L c="ink" to="/security">
+            Account security →
+          </L>
+        )}
         {notes}
         {community ? (
           pitch
@@ -999,6 +1051,30 @@ export function Portal({ path }) {
     </>
   );
   let page = path.split("/").pop();
+  const canEdit = Object.keys(d.botConfig || {}).length > 0;
+  const staff = d.support || d.moderator || d.founder;
+  const sections = [
+    ["/inbox", "Inbox"],
+    ["/playtest", "Playtests"],
+    ["/challenges", "Challenges"],
+  ];
+  const title = sections.find(([p]) => p === path)?.[1];
+  const matches = (x) =>
+    Object.values(x)
+      .join(" ")
+      .toLowerCase()
+      .includes(query.trim().toLowerCase());
+  const finder = (
+    <label>
+      Search
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => search(e.target.value)}
+        placeholder="Enter a keyword or ID"
+      />
+    </label>
+  );
   return (
     <main className="wrap portal">
       <div className="row">
@@ -1018,38 +1094,47 @@ export function Portal({ path }) {
         {user && signout}
       </div>
       <h2>
-        {path === "/hub"
-          ? "Employee hub"
-          : path === "/ideas"
-            ? "Idea tracker"
-            : community
-              ? "Pitch an idea"
-              : board
-                ? "Leaderboard"
-                : admin
-                  ? "Control centre"
-                  : dash
-                    ? "Server dashboard"
-                    : "Employee pass"}
+        {title ||
+          (path === "/hub"
+            ? "Employee hub"
+            : path === "/ideas"
+              ? "Idea tracker"
+              : community
+                ? "Pitch an idea"
+                : board
+                  ? "Leaderboard"
+                  : admin
+                    ? "Control centre"
+                    : dash
+                      ? "Server dashboard"
+                      : "Employee pass")}
       </h2>
       <div className="tabs">
         {[
           ["/account", "My pass"],
+          ...(staff ? [["/dashboard", "Dashboard"]] : []),
+          ["/security", "Security"],
+          ...(d.v9
+            ? [
+                ["/inbox", "Inbox" + (d.inbox.some((x) => !x[3]) ? " •" : "")],
+                ...sections.slice(1),
+              ]
+            : []),
           ["/hub", "Rewards"],
           ["/workshop", "Workshop"],
           ["/ideas", "Ideas"],
           ["/community", "Community"],
           ["/leaderboard", "Rankings"],
-          ...(d.support || d.moderator
+          ...(staff
             ? [
-                [base + "/overview", "Dashboard"],
+                [base + "/overview", "Overview"],
                 [base + "/tickets", "Tickets"],
               ]
             : []),
           ...(d.moderator ? [[base + "/moderation", "Moderation"]] : []),
+          ...(canEdit || d.founder ? [[base + "/bots", "Bot settings"]] : []),
           ...(d.founder
             ? [
-                [base + "/bots", "Bot settings"],
                 ["/admin", "AI usage"],
                 ["/admin/settings", "Studio controls"],
                 ["/admin/approvals", "Approvals"],
@@ -1064,7 +1149,17 @@ export function Portal({ path }) {
       </div>
       {notes}
       {busy && <p>Syncing with Yuki…</p>}
-      {path === "/hub" ? (
+      {title && !d.v9 ? (
+        <p>
+          Waiting for the V9 Railway deployment. Refresh after Yuki reconnects.
+        </p>
+      ) : path === "/inbox" ? (
+        <Inbox {...{ d, send, busy }} />
+      ) : path === "/playtest" ? (
+        <Playtest {...{ d, send, busy }} />
+      ) : path === "/challenges" ? (
+        <Challenges a={d.arc} />
+      ) : path === "/hub" ? (
         <Hub a={d.arc} send={send} index={serverIndex} />
       ) : path === "/ideas" ? (
         <>
@@ -1077,38 +1172,52 @@ export function Portal({ path }) {
               No published ideas yet. Pitch one ↗
             </L>
           )}
-          {d.road?.map((r) => (
-            <article key={r.n}>
-              <small>
-                #{r.n} · {r.stage}
-              </small>
-              <h3>{r.summary}</h3>
-              {d.discussion
-                .filter((c) => c.n === r.n)
-                .map((c) => (
-                  <p key={c.id}>{c.body}</p>
-                ))}
-              <InlineForm
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  send({
-                    action: "comment",
-                    id: r.n,
-                    body: new FormData(e.currentTarget).get("body"),
-                  });
-                }}
-              >
-                <input
-                  name="body"
-                  required
-                  minLength={2}
-                  maxLength={200}
-                  placeholder="Suggest a change"
-                />
-                <button className="btn">Submit comment</button>
-              </InlineForm>
-            </article>
-          ))}
+          {finder}
+          <label>
+            Stage
+            <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+              <option value="">All stages</option>
+              {Array.from(new Set((d.road || []).map((x) => x.stage))).map(
+                (t: string) => (
+                  <option key={t}>{t}</option>
+                ),
+              )}
+            </select>
+          </label>
+          {d.road
+            ?.filter((x) => matches(x) && (!filter || x.stage === filter))
+            .map((r) => (
+              <article key={r.n}>
+                <small>
+                  #{r.n} · {r.stage}
+                </small>
+                <h3>{r.summary}</h3>
+                {d.discussion
+                  .filter((c) => c.n === r.n)
+                  .map((c) => (
+                    <p key={c.id}>{c.body}</p>
+                  ))}
+                <InlineForm
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    send({
+                      action: "comment",
+                      id: r.n,
+                      body: new FormData(e.currentTarget).get("body"),
+                    });
+                  }}
+                >
+                  <input
+                    name="body"
+                    required
+                    minLength={2}
+                    maxLength={200}
+                    placeholder="Suggest a change"
+                  />
+                  <button className="btn">Submit comment</button>
+                </InlineForm>
+              </article>
+            ))}
         </>
       ) : community ? (
         <div className="cols">
@@ -1149,7 +1258,7 @@ export function Portal({ path }) {
             </>
           )}
         />
-      ) : (admin && !d.founder) || (dash && !d.support && !d.moderator) ? (
+      ) : (admin && !d.founder) || (dash && !staff) ? (
         <p>
           You don’t have access to these tools. Ask a founder to check your
           Discord role.
@@ -1275,6 +1384,8 @@ export function Portal({ path }) {
           <L c="btn" to={base + "/overview"}>
             Manage {d.server}
           </L>
+        ) : (page === "dashboard" || page === "bots") && canEdit ? (
+          <Dashboard {...{ d, busy, send }} />
         ) : page === "bots" && d.founder ? (
           <>
             <div className="tabs">
@@ -1298,9 +1409,10 @@ export function Portal({ path }) {
         ) : page === "moderation" && d.moderator ? (
           <>
             <Request send={send} mod />
+            {finder}
             <List
               title="Recent moderation cases"
-              items={d.cases}
+              items={d.cases.filter(matches)}
               render={(x) => (
                 <>
                   #{x.id} · {x.action} · {x.target} · {x.status}
@@ -1309,14 +1421,21 @@ export function Portal({ path }) {
             />
           </>
         ) : page === "tickets" ? (
-          <List title="Staff queue" items={d.queue} render={ticket} />
+          <>
+            {finder}
+            <List
+              title="Staff queue"
+              items={d.queue.filter(matches)}
+              render={ticket}
+            />
+          </>
         ) : (
           <>
             <article>
               <small>Connected Discord server</small>
               <h3>{d.server}</h3>
               <p>
-                {d.members} members · {d.queue.length} visible tickets ·{" "}
+                {d.members} members · {d.queue?.length || 0} visible tickets ·{" "}
                 {d.founder ? "Founder" : d.moderator ? "Moderator" : "Support"}
               </p>
               <Discord />

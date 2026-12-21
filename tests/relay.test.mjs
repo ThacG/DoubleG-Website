@@ -66,3 +66,36 @@ test("per-server routing uses a fixed list and independent secrets", async (t) =
   assert.equal(url.hostname, "second.test");
   assert.equal(init.headers.Authorization, "Bearer " + "s".repeat(40));
 });
+test("verified factors require an elevated Supabase session before any studio data", async (t) => {
+  const f = t.mock.method(global, "fetch", async (url) =>
+    Response.json(
+      url.hostname === "test.supabase.co"
+        ? { ...discord, id: "a", factors: [{ status: "verified" }] }
+        : { ok: true },
+    ),
+  );
+  const bearer = (aal, sub = "a") =>
+    "Bearer header." +
+    Buffer.from(JSON.stringify({ aal, sub })).toString("base64url") +
+    ".signature";
+  for (const token of ["Bearer no-claims", bearer("aal1"), bearer("aal2", "b")])
+    assert.equal((await call({}, token)).status, 403);
+  assert.equal(f.mock.calls.length, 3);
+  assert.equal((await call({}, bearer("aal2"))).status, 200);
+});
+test("status exposes only known worker booleans", async (t) => {
+  t.mock.method(global, "fetch", async () =>
+    Response.json({
+      at: 12,
+      status: { yuki: true, foo: "secret", nova: "private" },
+      uid: "secret",
+    }),
+  );
+  const result = await (
+    await relay(new Request("https://test/?status"))
+  ).json();
+  assert.equal(result.status.yuki, true);
+  assert.equal(result.status.nova, null);
+  assert.equal(result.status.foo, undefined);
+  assert.equal(result.uid, undefined);
+});

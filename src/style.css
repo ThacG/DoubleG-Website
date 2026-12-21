@@ -318,6 +318,10 @@ h1:after {
   overflow: hidden;
 }
 .picture b {
+  color: #09162f;
+  align-items: center;
+  min-height: 44px;
+  box-shadow: 0 2px 10px #06132c33;
   position: absolute;
   bottom: 20px;
   left: 20px;
@@ -706,4 +710,26 @@ footer .brand {
   .machine .slots > div {
     font-size: 14px;
   }
+}
+
+.picture:is(:hover, :focus-visible) b {
+  color: #fff;
+  background: #084dc9;
+}
+:is([data-theme="midnight"], [data-theme="violet"])
+  :is(.portal, .page, .about, .login)
+  small {
+  color: var(--blue);
+}
+:is([data-theme="midnight"], [data-theme="violet"]) .portal .badge8 small {
+  color: #d3e8ff;
+}
+:is([data-theme="midnight"], [data-theme="violet"])
+  :is(input, textarea)::placeholder {
+  opacity: 1;
+  color: #ccdaed;
+}
+:is([data-theme="midnight"], [data-theme="violet"]) .portal .tabs > .chosen {
+  color: white;
+  background: #124fc3;
 }

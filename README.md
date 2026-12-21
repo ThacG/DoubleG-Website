@@ -1,6 +1,6 @@
-# DoubleG Studio V3
+# DoubleG Studio V4
 
-Start with [V3, email codes and launch checks](V3.md) and [future work](FUTURE.md). React and Vite serve the public studio and Contract Chaos, a guest-friendly canvas game. Linked Discord members can earn verified rewards through Yuki on Railway.
+Start with [V4 dashboard and phone setup](V4.md), [V3, email codes and launch checks](V3.md) and [future work](FUTURE.md). React and Vite serve the public studio and Contract Chaos, a guest-friendly canvas game. Linked Discord members can earn verified rewards through Yuki on Railway.
 
 ## Run and test
 

@@ -61,6 +61,8 @@ function Theme() {
     </label>
   );
 }
+import { Security } from "./Security";
+import { Status, PublicRoad } from "./Dashboard";
 import { Portal, auth } from "./Portal";
 const preview = !import.meta.env.VITE_SUPABASE_URL;
 const invite =
@@ -110,6 +112,12 @@ export const crew = [
   ],
 ];
 const news = [
+  [
+    "studio-v9",
+    "Studio",
+    "Manage the crew from your phone",
+    "Founders can review changes to each bot, give staff limited chat controls and track role sync. Open your private inbox for ticket updates, playtest decisions and GG rewards.",
+  ],
   [
     "contract-chaos",
     "Arcade",
@@ -358,6 +366,8 @@ export function Page({ label, title, children }) {
   );
 }
 function Info({ path }) {
+  if (path === "/security") return <Security />;
+  if (path === "/status") return <Status />;
   if (path === "/games" || path === "/games/you-asked-for-this")
     return (
       <Page label="Roblox • In development" title="You Asked For This!">
@@ -418,6 +428,7 @@ function Info({ path }) {
   if (path === "/roadmap")
     return (
       <Page label="Development" title="Roadmap">
+        <PublicRoad />
         {[
           [
             "Testing",
@@ -469,16 +480,20 @@ function Info({ path }) {
     return (
       <Page label="Studio" title="Privacy">
         <p>
-          Signing in shares your verified account identity with the studio.
-          Linking Discord lets us match your member ID, roles, tickets, votes
-          and XP. Public passes are opt-in. They show a random tag, game
-          statistics, badges and cosmetics. The studio saves game progress,
-          credit transactions, workshop and social activity against your Discord
-          ID. The website uses your browser storage for sessions, game records
-          and saved contracts. Verified play stores results and your latest
-          shift on the studio server. Sharing your employee pass publishes your
-          tag, achievements and game statistics. Turning sharing off hides the
-          pass and removes your friend connections.
+          Private playtest applications share your chosen device and note with
+          founders. Bug screenshots go to your private Discord support channel.
+          Remove sensitive details before uploading. Inbox activity is retained
+          for up to 30 days. Discord alerts are optional. Signing in shares your
+          verified account identity with the studio. Linking Discord lets us
+          match your member ID, roles, tickets, votes and XP. Public passes are
+          opt-in. They show a random tag, game statistics, badges and cosmetics.
+          The studio saves game progress, credit transactions, workshop and
+          social activity against your Discord ID. The website uses your browser
+          storage for sessions, game records and saved contracts. Verified play
+          stores results and your latest shift on the studio server. Sharing
+          your employee pass publishes your tag, achievements and game
+          statistics. Turning sharing off hides the pass and removes your friend
+          connections.
         </p>
         <p>
           Studio staff can see submissions. Your Discord name may appear on the
@@ -530,6 +545,9 @@ function App() {
         <L to="/roadmap">Roadmap</L>
         <L to="/leaderboard">Leaderboard</L>
         <L to="/dashboard">Dashboard</L>
+        <L to="/security">Security</L>
+        <L to="/status">Status</L>
+        <L to="/playtest">Playtests</L>
         <L to="/privacy">Privacy</L>
         <a href={invite}>Discord</a>
       </footer>
@@ -558,3 +576,6 @@ async function boot() {
   root.render(<App />);
 }
 void boot();
+
+if ("serviceWorker" in navigator && location.protocol === "https:" && !preview)
+  navigator.serviceWorker.register("/sw.js").catch(() => {});

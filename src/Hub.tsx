@@ -476,6 +476,38 @@ export function Ticket({ x, send, staff }) {
   );
 }
 export function Request({ send, mod = false }) {
+  const [kind, K] = useState(mod ? "warn" : "bug"),
+    [image, I] = useState(""),
+    [error, E] = useState(""),
+    [working, W] = useState(false);
+  async function attach(file) {
+    I("");
+    E("");
+    if (!file) return;
+    W(true);
+    try {
+      if (
+        file.size > 10000000 ||
+        !["image/jpeg", "image/png", "image/webp"].includes(file.type)
+      )
+        throw Error();
+      const img = await createImageBitmap(file);
+      const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      img.close();
+      const data = c.toDataURL("image/jpeg", 0.75);
+      if (!data.startsWith("data:image/jpeg;base64,") || data.length > 933000)
+        throw Error();
+      I(data);
+    } catch {
+      E("Use a smaller JPEG, PNG or WebP screenshot under 10 MB.");
+    } finally {
+      W(false);
+    }
+  }
   return (
     <article>
       <h3>{mod ? "Request Isla review" : "New private ticket"}</h3>
@@ -485,16 +517,40 @@ export function Request({ send, mod = false }) {
           : "Continue in Discord after opening. Omit passwords and payment details."}
       </p>
       <InlineForm
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          if (confirm("Submit this request?"))
-            send({
-              action: mod ? "moderate" : "open",
-              ...Object.fromEntries(new FormData(e.currentTarget)),
-            });
+          if (working || error) return;
+          const f = e.currentTarget;
+          if (confirm("Submit this request?")) {
+            W(true);
+            try {
+              const result = await send({
+                ...(image && kind === "bug"
+                  ? { image: image.split(",")[1] }
+                  : {}),
+                action: mod ? "moderate" : "open",
+                ...Object.fromEntries(new FormData(f)),
+              });
+              if (result) {
+                I("");
+                f.reset();
+              }
+            } finally {
+              W(false);
+            }
+          }
         }}
       >
-        <select name="kind">
+        <select
+          disabled={working}
+          name="kind"
+          value={kind}
+          onChange={(e) => {
+            K(e.target.value);
+            I("");
+            E("");
+          }}
+        >
           {(mod
             ? ["warn", "timeout", "untimeout", "kick", "ban"]
             : ["bug", "general", "report", "appeal", "business", "purchase"]
@@ -517,7 +573,52 @@ export function Request({ send, mod = false }) {
           maxLength={mod ? 240 : 600}
           placeholder="What happened?"
         />
-        <button className="btn primary">Submit</button>
+        {kind === "bug" && (
+          <>
+            <label>
+              Optional screenshot
+              <input
+                key={image ? "preview" : "choose"}
+                disabled={working}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => attach(e.target.files?.[0])}
+              />
+            </label>
+            {error && (
+              <span className="form-error" role="alert">
+                {error}
+              </span>
+            )}
+            {image && (
+              <>
+                <img
+                  alt="Screenshot preview"
+                  style={{ width: "100%" }}
+                  src={image}
+                />
+                <span>
+                  Check for private details. This goes to your Discord ticket.
+                </span>
+              </>
+            )}
+            {(image || error) && (
+              <button
+                type="button"
+                className="ink"
+                onClick={() => {
+                  I("");
+                  E("");
+                }}
+              >
+                Remove screenshot
+              </button>
+            )}
+          </>
+        )}
+        <button disabled={working || !!error} className="btn primary">
+          {working ? "Please wait…" : "Submit"}
+        </button>
       </InlineForm>
     </article>
   );

@@ -6,6 +6,53 @@ const reply = (status, error, more = {}) =>
     { status, headers: { "Cache-Control": "no-store" } },
   );
 export default async function relay(req) {
+  if (req.method === "GET" && new URL(req.url).searchParams.has("status")) {
+    try {
+      const road = new URL(req.url).searchParams.get("status") === "road";
+      const { STUDIO_BRIDGE_URL: url, STUDIO_BRIDGE_SECRET: secret } =
+        process.env;
+      if (!url?.startsWith("https://") || !secret || secret.length < 32)
+        return reply(503, "Status unavailable.");
+      const result = await fetch(new URL("/studio", url), {
+        method: "POST",
+        redirect: "error",
+        headers: {
+          Authorization: "Bearer " + secret,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ action: road ? "road9" : "status9" }),
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!result.ok) return reply(503, "Status unavailable.");
+      const { status, at, items } = await result.json();
+      if (road && Array.isArray(items))
+        return Response.json(
+          {
+            items: items.map(({ n, summary, stage, voting }) => ({
+              n,
+              summary,
+              stage,
+              voting,
+            })),
+          },
+          { headers: { "Cache-Control": "public, max-age=30" } },
+        );
+      if (!status) return reply(503, "Status unavailable.");
+      return Response.json(
+        {
+          status: Object.fromEntries(
+            ["yuki", "atlas", "nova", "mira", "echo", "sage", "isla"].map(
+              (k) => [k, typeof status[k] === "boolean" ? status[k] : null],
+            ),
+          ),
+          at: Number(at),
+        },
+        { headers: { "Cache-Control": "public, max-age=30" } },
+      );
+    } catch {
+      return reply(503, "Status unavailable.");
+    }
+  }
   if (req.method === "GET") {
     const query = new URL(req.url).searchParams,
       tag = query.get("card"),
@@ -69,12 +116,28 @@ export default async function relay(req) {
     );
     if (!identity.ok) return reply(401, "Your session expired. Sign in again.");
     const user = await identity.json();
+    // Only use claims from the same bearer already validated by Supabase above.
+    if (user.factors?.some((f) => f.status === "verified")) {
+      let claims;
+      try {
+        claims = JSON.parse(
+          Buffer.from(
+            authorization.slice(7).split(".")[1],
+            "base64url",
+          ).toString(),
+        );
+      } catch {}
+      if (!user.id || claims?.sub !== user.id || claims?.aal !== "aal2")
+        return reply(403, "Complete two-factor verification in Security.", {
+          mfa: true,
+        });
+    }
     const discord = user.identities?.find((i) => i.provider === "discord");
     const uid = discord?.id;
     if (typeof uid !== "string" || !/^\d{15,20}$/.test(uid))
       return reply(403, "Link Discord to see your studio account.");
     const json = await req.text();
-    if (json.length > 4096) return reply(413, "Request too large.");
+    if (json.length > 950000) return reply(413, "Request too large.");
     let data;
     try {
       data = JSON.parse(json);
@@ -83,6 +146,17 @@ export default async function relay(req) {
     }
     if (!data || Array.isArray(data) || typeof data !== "object")
       return reply(400, "Invalid request.");
+    if (
+      json.length > 30000 &&
+      !(
+        data.action === "open" &&
+        data.kind === "bug" &&
+        typeof data.image === "string" &&
+        data.image.length <= 934000 &&
+        JSON.stringify({ ...data, image: null }).length <= 4096
+      )
+    )
+      return reply(413, "Attachment too large.");
     const targets = [
       {
         name: "DoubleG Studio",
