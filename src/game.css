@@ -1,0 +1,151 @@
+.arcade {
+  padding: 5vw 4%;
+  background:
+    repeating-linear-gradient(110deg, #ffffff04 0 1px, transparent 1px 4px),
+    radial-gradient(#354356, #080b14);
+  min-height: 85vh;
+  color: white;
+  text-align: center;
+}
+.machine {
+  max-width: 860px;
+  margin: auto;
+  background: linear-gradient(145deg, #373d48, #10121b);
+  border: 4px ridge #737784;
+  box-shadow: 0 14px 55px #0009;
+  border-radius: 20px;
+  padding: clamp(16px, 4vw, 44px);
+  position: relative;
+}
+.machine:before,
+.machine:after {
+  content: "";
+  height: 8px;
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  background: repeating-linear-gradient(
+    125deg,
+    #ffae30 0 14px,
+    #101318 15px 29px
+  );
+}
+.machine:after {
+  top: auto;
+  bottom: 0;
+}
+.machinehead,
+.machinehead span,
+.arcade .extras button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.machinehead {
+  justify-content: space-between;
+  font: 700 clamp(12px, 2vw, 16px) monospace;
+  color: #ffba5c;
+  text-shadow: 0 0 14px orange;
+}
+.arcade h3 {
+  font-size: clamp(38px, 7vw, 88px);
+  text-transform: uppercase;
+  color: #fff4d7;
+  margin: 24px 0;
+  text-shadow: 1px 5px 0 #05060a;
+}
+.slots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1vw;
+}
+.slots > div {
+  background: linear-gradient(#040609, #282d36 48%, #131417 50%, #252931);
+  border-radius: 10px;
+  border: 2px solid #05070b;
+  padding: 16px 0;
+  font-weight: 900;
+  font-size: clamp(16px, 2vw, 26px);
+  box-shadow: 0 2px #999;
+}
+.slots small {
+  color: #ffb149;
+  letter-spacing: 0.14em;
+  font: 700 clamp(12px, 1.3vw, 17px) monospace;
+  text-transform: uppercase;
+}
+.slots span {
+  display: block;
+  font-size: clamp(36px, 6vw, 88px);
+  margin: 10px 0;
+  filter: drop-shadow(3px 4px 0 #000);
+}
+.arcade p {
+  margin: 20px auto;
+  font-size: 1rem;
+  min-height: 1.5em;
+}
+.arcade .row {
+  justify-content: center;
+  gap: 12px;
+}
+.orange {
+  background: #ff9c23;
+}
+.extras {
+  margin: 24px auto 12px;
+}
+.extras button:hover {
+  color: orange;
+}
+.arcade select {
+  max-width: 100%;
+  border: 1px solid #999;
+  background: #121722;
+  color: white;
+}
+.board {
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  max-width: min(380px, 48vh);
+}
+.board button {
+  aspect-ratio: 1;
+  border: 1px solid #ffffff36;
+  background: #090e19;
+  border-radius: 8px;
+  font-size: clamp(20px, 4vh, 34px);
+  touch-action: manipulation;
+}
+.board .near {
+  background: #31455c;
+  border-color: #80cbff;
+}
+.board .lift {
+  background: #0e875a;
+}
+.board .player {
+  background: #0a61ec;
+}
+.hud {
+  color: #ffca85;
+}
+.arcade:has(.board) {
+  padding-block: 10px;
+}
+.machine:has(.board) {
+  padding-block: 22px;
+}
+.machine:has(.board) h3 {
+  display: none;
+}
+.machine:has(.board) p {
+  margin: 8px auto;
+}
+.machine:has(.board) .btn {
+  padding: 10px 14px;
+  touch-action: manipulation;
+}

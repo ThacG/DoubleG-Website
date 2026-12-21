@@ -1,0 +1,20 @@
+{
+  "name": "doubleg-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "lucide-react": "^0.545.0",
+    "@supabase/supabase-js": "^2.80.0",
+    "@fontsource/anton": "^5.2.0",
+    "@fontsource-variable/dm-sans": "^5.2.0",
+    "vite": "^7.2.0",
+    "prettier": "^3.6.2"
+  }
+}

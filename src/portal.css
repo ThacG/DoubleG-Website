@@ -1,0 +1,138 @@
+.login {
+  min-height: 85svh;
+  background:
+    linear-gradient(90deg, #070c28d4, transparent),
+    url(/Yuki-room.webp) 75% center/cover;
+  padding: 5vw;
+}
+.login .panel {
+  max-width: 480px;
+  padding: clamp(24px, 4vw, 60px);
+  margin: 4vh 0;
+}
+.login h2 {
+  font-size: clamp(34px, 5vw, 62px);
+}
+form,
+label {
+  display: grid;
+  gap: 12px;
+  font-weight: 750;
+}
+form {
+  margin: 24px 0;
+}
+input,
+select,
+textarea {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+  background: #f6f9ff;
+  border: 1.5px solid #9aa8bd;
+  color: #0c1631;
+  border-radius: 8px;
+  padding: 12px;
+}
+textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+.portal {
+  min-height: 80vh;
+}
+.portal .tabs,
+.entry {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.tabs > * {
+  font-weight: 800;
+  background: #e3ecff;
+  padding: 10px 15px;
+  border-radius: 30px;
+}
+.tabs .chosen,
+.tabs > *:hover {
+  background: #075cf6;
+  color: white;
+}
+.entry {
+  border-top: 1px solid #ced7e4;
+  padding: 18px 0;
+  margin: 0;
+  justify-content: space-between;
+}
+.entry > * {
+  max-width: 100%;
+}
+.entry b {
+  width: 100%;
+}
+.cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.pass {
+  background: linear-gradient(110deg, #0a1943, #054fd2);
+  color: white;
+  padding: 28px;
+  margin-bottom: 30px;
+}
+.pass progress {
+  display: block;
+  margin: 16px 0;
+  width: 100%;
+  accent-color: #ffbc27;
+}
+.notice {
+  background: #fff2cc;
+  padding: 12px;
+  border-radius: 9px;
+  color: #694005;
+  position: sticky;
+  top: 10px;
+  z-index: 1;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  width: 100%;
+}
+.chart {
+  margin-top: 24px;
+  height: 150px;
+  display: flex;
+  gap: 4px;
+  align-items: end;
+}
+.chart button {
+  flex: 1;
+  background: linear-gradient(#00a9ff, #1242e2);
+  border-radius: 5px;
+}
+.chart button:hover {
+  background: #ffb020;
+}
+@media (max-width: 740px) {
+  .cols {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .tabs > * {
+    font-size: 14px;
+    padding: 8px 12px;
+  }
+  .portal .tabs {
+    gap: 6px;
+  }
+  .login .panel {
+    margin-inline: auto;
+  }
+}
