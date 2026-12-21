@@ -716,6 +716,69 @@ export function Portal({ path }) {
         </select>
       </label>
     ) : null;
+  // Only update readouts. Never replace the form or discard local edits.
+  useEffect(() => {
+    if (
+      !auth ||
+      !d?.guild ||
+      busy ||
+      !["/dashboard", "/hub", "/contracts"].includes(path)
+    )
+      return;
+    const controller = new AbortController();
+    const timer = setInterval(async () => {
+      if (document.hidden || document.querySelector(".playing")) return;
+      try {
+        const {
+          data: { session },
+        } = await auth.auth.getSession();
+        if (!session || controller.signal.aborted) return;
+        const res = await fetch("/.netlify/functions/studio", {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + session.access_token,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ serverIndex, guild: d.guild, clockIn: false }),
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted || active.current !== session.user.id)
+          return;
+        if ([401, 403].includes(res.status)) {
+          D(null);
+          N("Access changed. Reload to check your pass.");
+          return;
+        }
+        if (!res.ok) return;
+        const info = await res.json();
+        if (controller.signal.aborted || info.guild !== d.guild) return;
+        D((old) =>
+          !old || old.guild !== d.guild
+            ? old
+            : {
+                ...old,
+                beats: info.beats,
+                serverTime: info.serverTime,
+                usage9: info.usage9,
+                arc:
+                  old.arc && info.arc
+                    ? {
+                        ...old.arc,
+                        raid: info.arc.raid,
+                        balance: info.arc.balance,
+                        races: info.arc.races,
+                        personal: info.arc.personal,
+                      }
+                    : old.arc,
+              },
+        );
+      } catch {}
+    }, 60000);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+    };
+  }, [d?.guild, busy, path, serverIndex, user?.id]);
   async function send(body: any = {}, index = serverIndex) {
     if (busy) return;
     if (!auth) {

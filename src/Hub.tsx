@@ -1,3 +1,4 @@
+import { Raid } from "./Extras";
 import { InlineForm } from "./InlineForm";
 import React, { useState, useEffect } from "react";
 import { L, crew } from "./main";
@@ -15,6 +16,8 @@ const shop = {
   plate: "Gold nameplate",
 };
 const goals = {
+  raid: "Deal 10 weekly raid hits",
+  streak: "Clear a floor on 3 consecutive UTC days",
   first: "Win a shift floor",
   chicken: "Collect 100 chickens",
   rex: "Survive 50 T-Rex floors",
@@ -80,6 +83,12 @@ function Badge({ p }) {
       }
     >
       <img className="avatar" src={"/" + i + ".webp"} alt={i} />
+      {p.badges?.includes("raid") && (
+        <div className="medal5">✦ Lift Defender</div>
+      )}
+      {p.badges?.includes("streak") && (
+        <div className="medal5">⚡ On a Roll</div>
+      )}
       <small>DoubleG Studio · No. {p.num}</small>
       <h3>{p.tag}</h3>
       <strong>
@@ -148,6 +157,7 @@ export function Hub({ a, send, index }) {
           Workshop
         </L>
       </div>
+      <Raid a={a} />
       <div className="tabs">
         {["Locker", "Store", "Missions", "Rankings", "Friends", "Ledger"].map(
           (t) => (
@@ -350,6 +360,11 @@ export function Hub({ a, send, index }) {
                 <a href={"/u/" + tag + "?server=" + index}>{tag}</a>
                 {ok ? (
                   <>
+                    {a.races && (
+                      <L c="ink" to="/contracts">
+                        Daily race · You {a.personal} vs {a.races[tag] || 0} ↗
+                      </L>
+                    )}
                     {code && (
                       <a className="ink" href={"/workshop?build=" + code}>
                         Play challenge

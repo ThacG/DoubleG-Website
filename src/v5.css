@@ -1,0 +1,459 @@
+.mix5 > summary {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  border-radius: 50%;
+  color: white;
+  background: #1256d9;
+  list-style: none;
+}
+.mix5 > summary::-webkit-details-marker {
+  display: none;
+}
+.mix5 > div {
+  position: absolute;
+  right: 4vw;
+  top: 95%;
+  width: min(304px, 92vw);
+  padding: 20px;
+  background: #101b37;
+  color: white;
+  box-shadow: 0 14px 42px #03142a55;
+  border-radius: 18px;
+  border: 1px solid #7093ce;
+  z-index: 10;
+}
+.mix5 button,
+.radio5 button {
+  padding: 10px 14px;
+  border-radius: 28px;
+  font-weight: 800;
+  background: #c7efff;
+  color: #0c1838;
+  font-size: 14px;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+.mix5 label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-transform: capitalize;
+  margin: 14px 0;
+}
+.mix5 input {
+  accent-color: #67dfff;
+  width: 55%;
+}
+.mix5 small {
+  color: #d3e3ff;
+  letter-spacing: normal;
+  text-transform: none;
+}
+header nav {
+  gap: 1.3vw;
+}
+.hero:before {
+  transform: translateX(var(--pan, 0)) scale(1.014);
+  transition: transform 0.38s ease-out;
+}
+.hunt5 {
+  position: absolute;
+  right: 5%;
+  bottom: 8%;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  transition:
+    right 0.45s,
+    bottom 0.45s;
+}
+.hunt5[data-step="1"] {
+  right: 38%;
+  bottom: 65%;
+}
+.hunt5[data-step="2"] {
+  right: 15%;
+  bottom: 32%;
+}
+.hunt5[data-step="3"] {
+  right: 33%;
+  bottom: 13%;
+}
+.hunt5 button {
+  background: #ffdc5c;
+  border: 3px solid #0b1122;
+  box-shadow: 3px 4px #080d1b;
+  border-radius: 50%;
+  width: clamp(48px, 5vw, 80px);
+  aspect-ratio: 1;
+  animation: hop5 1.7s infinite;
+}
+.hunt5 span {
+  font-size: clamp(26px, 3vw, 50px);
+  display: block;
+  animation: pop5 0.38s;
+}
+.hunt5 b {
+  transform: rotate(-6deg);
+  margin-top: 6px;
+  font-size: 14px;
+  padding: 5px 12px;
+  background: #080d1b;
+  color: white;
+  border-radius: 4px;
+}
+.lift5 {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  display: flex;
+  overflow: hidden;
+}
+.lift5 i {
+  flex: 1;
+  background: linear-gradient(95deg, #0b1b44, #213f86, #103082);
+  border-right: 4px solid #7ce3ff;
+  animation: slide5 0.5s both;
+}
+.lift5 i + i {
+  scale: -1 1;
+}
+.lift5 i:after {
+  content: "";
+  position: absolute;
+  inset: 46% 0;
+  height: 8%;
+  background: repeating-linear-gradient(
+    120deg,
+    #ffce45 0 24px,
+    #081325 24px 48px
+  );
+}
+.radio5 {
+  background: linear-gradient(115deg, #171735ef, #332659ea);
+  padding: 16px 18px;
+  border: 1px solid #bba3ff80;
+  border-radius: 20px;
+  color: #fff;
+  box-shadow: 0 8px 34px #03091b42;
+}
+.radio5 > div,
+.quote5 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.radio5 img,
+.quote5 img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #bdadff;
+}
+.radio5.on img {
+  animation: glow5 1.25s infinite;
+}
+.radio5 b {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 12px;
+  color: #ddceff;
+}
+.radio5 p {
+  margin: 12px 0;
+  font-size: 16px;
+  line-height: 1.45;
+  min-height: 3em;
+  color: #fff;
+}
+.radio5 span {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-left: auto;
+}
+.radio5 i {
+  width: 4px;
+  height: 18px;
+  transform: scaleY(0.28);
+  border-radius: 3px;
+  background: #6ceaff;
+}
+.radio5.on i {
+  animation: talk5 0.38s infinite alternate;
+}
+.radio5 button + button {
+  background: #423469;
+  color: white;
+}
+.radio5 button:hover,
+.mix5 button:hover {
+  transform: translateY(-2px);
+}
+.quote5 {
+  justify-content: center;
+  animation: pop5 0.4s;
+}
+.raid5 {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  background:
+    radial-gradient(ellipse at 96% 0, #67315a, transparent 62%), #131938;
+  border: 1px solid #9474c9;
+  color: white;
+  text-align: left;
+  padding: 18px;
+  border-radius: 16px;
+  margin: 18px auto;
+  font-size: 15px;
+  max-width: 860px;
+}
+.raid5 small {
+  color: #cfb9ff;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+.raid5 strong {
+  display: block;
+  font-size: clamp(20px, 3vw, 28px);
+}
+.raid5 b {
+  color: #ffdc69;
+}
+.raid5 progress,
+.raid5 span,
+.raid5 details {
+  grid-column: 1/-1;
+  width: 100%;
+  margin: 0;
+}
+.raid5 progress {
+  height: 14px;
+  accent-color: #ffbd42;
+}
+.raid5 details {
+  border: 0;
+  padding: 0;
+  color: #c4e6ff;
+  font-size: 14px;
+}
+.medal5 {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 28px;
+  background: #ffde67;
+  color: #0e1934;
+  font-weight: 900;
+  margin: 5px;
+  animation: pop5 0.42s both;
+}
+.rail9 em.live5:before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #65ffca;
+  margin-right: 6px;
+  animation: glow5 2s infinite;
+}
+.hero9 {
+  animation: pop5 0.34s;
+}
+.faces .selected img {
+  animation: glow5 2.4s infinite;
+}
+@keyframes glow5 {
+  50% {
+    box-shadow:
+      0 0 0 4px #6ae1ff42,
+      0 0 22px #7aeaff99;
+  }
+}
+@keyframes slide5 {
+  0%,
+  100% {
+    transform: translateX(-101%);
+  }
+  38%,
+  53% {
+    transform: translateX(0);
+  }
+}
+@keyframes hop5 {
+  0%,
+  44%,
+  100% {
+    transform: translateY(0);
+  }
+  16% {
+    transform: translateY(-9px) rotate(7deg);
+  }
+  32% {
+    transform: translateY(-2px) rotate(-5deg);
+  }
+}
+@keyframes talk5 {
+  to {
+    transform: scaleY(1.4);
+  }
+}
+@keyframes pop5 {
+  from {
+    transform: translateY(7px) scale(0.92);
+    opacity: 0.3;
+  }
+}
+@media (max-width: 1180px) {
+  header .mix5 {
+    margin-left: auto;
+  }
+  header .theme8 {
+    margin-left: 0;
+  }
+}
+@media (max-width: 740px) {
+  header {
+    gap: 6px;
+    padding-inline: 3vw;
+  }
+  header .brand {
+    font-size: 4vw;
+  }
+  .mix5 > summary {
+    width: 31px;
+    height: 31px;
+  }
+  .hunt5[data-step="1"] {
+    bottom: 22%;
+    right: 68%;
+  }
+  .hunt5[data-step="2"] {
+    bottom: 12%;
+    right: 21%;
+  }
+  .hunt5[data-step="3"] {
+    bottom: 5%;
+    right: 46%;
+  }
+  .hunt5 b {
+    font-size: 12px;
+  }
+}
+@media (max-width: 375px) {
+  header .brand {
+    font-size: 0;
+  }
+  header .brand img {
+    width: 46px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero:before {
+    transform: none;
+  }
+  *,
+  *:before,
+  *:after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.sprite5 {
+  width: 62px;
+  flex: none;
+}
+.blink5,
+.lip5 {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sprite5 {
+    animation: float5 3.5s ease-in-out infinite;
+  }
+  .blink5 {
+    animation: blink5 4.7s infinite;
+  }
+  .on .lip5 {
+    animation: chat5 0.19s alternate infinite;
+  }
+  .bars5 i {
+    animation: grow5 0.48s ease-out both;
+    transform-origin: bottom;
+  }
+}
+@keyframes float5 {
+  50% {
+    transform: translateY(-3px) rotate(3deg);
+  }
+}
+@keyframes blink5 {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.05);
+  }
+}
+@keyframes chat5 {
+  to {
+    transform: scaleY(1.9);
+  }
+}
+@keyframes grow5 {
+  from {
+    transform: scaleY(0.04);
+  }
+}
+.bars5 {
+  display: flex;
+  gap: 3px;
+  align-items: end;
+  height: 66px;
+  margin: 14px 0;
+}
+.bars5 i {
+  flex: 1;
+  max-width: 40px;
+  border-radius: 4px;
+  background: linear-gradient(#58ccff, #2462f6);
+}
+
+:root[data-season="frost"][data-theme="midnight"] {
+  --blue: #90fff3;
+  --surface: #0b343e;
+  --ground: #071e2b;
+  --border: #236072;
+  --soft: #164351;
+}
+[data-season="frost"] .snow5 {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, #fff 1px, transparent 2px) 0 0/65px 85px,
+    radial-gradient(circle, #beffff 2px, transparent 3px) 0 0/131px 165px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-season="frost"] .snow5 {
+    animation: snow5 8s linear infinite;
+  }
+}
+@keyframes snow5 {
+  to {
+    background-position:
+      65px 170px,
+      -131px 165px;
+  }
+}

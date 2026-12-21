@@ -1,3 +1,4 @@
+import { fx, music, hold, toggleSound, active } from "./Sound";
 import React, { useEffect, useRef, useState } from "react";
 import {
   make,
@@ -75,6 +76,13 @@ export function paint(c, s, skin, blips, clock) {
       );
       box(x - 5 + 4 * j, y - 4, 3, 1, "#fff8");
     }
+  }
+  if (s.supply) {
+    const { x, y } = s.supply;
+    oval(x, y, 8, 8, "#082636");
+    oval(x, y, 6, 6, "#41ffee");
+    box(x - 1, y - 4, 2, 8, ink);
+    box(x - 4, y - 1, 8, 2, ink);
   }
   const { x, y } = s.exit;
   box(x - 11, y - 11, 22, 19, ink, 2);
@@ -225,14 +233,17 @@ export function Floor({ run, finish, skin }) {
     [hud, H] = useState(null),
     [paused, P] = useState(false),
     pause = useRef(false),
-    [mute, M] = useState(false),
-    quiet = useRef(false),
-    audio = useRef(null);
-  function unlock() {
-    if (!audio.current && window.AudioContext)
-      audio.current = new AudioContext();
-    audio.current?.resume();
-  }
+    [mute, M] = useState(!active());
+
+  useEffect(() => {
+    const sync = () => M(!active());
+    addEventListener("mixer", sync);
+    return () => removeEventListener("mixer", sync);
+  }, []);
+  useEffect(() => {
+    hold(paused);
+    return () => hold(false);
+  }, [paused]);
   useEffect(() => {
     const s = make(run),
       c = board.current.getContext("2d"),
@@ -242,20 +253,6 @@ export function Floor({ run, finish, skin }) {
       last = performance.now(),
       id,
       blips = [];
-    function beep(freq, len = 0.12) {
-      const ctx = audio.current;
-      if (!ctx || quiet.current) return;
-      let osc = ctx.createOscillator(),
-        gain = ctx.createGain();
-      osc.frequency.value = freq;
-      osc.type = "triangle";
-      gain.gain.value = 0.07;
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + len);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + len);
-    }
     function key(e) {
       let k = e.key.toLowerCase();
       if (
@@ -277,7 +274,6 @@ export function Floor({ run, finish, skin }) {
       if (e.type === "keydown") {
         press.add(k);
         if (!e.repeat) {
-          unlock();
           if (k === " ") m.dash = true;
           if (k === "e") m.power = true;
         }
@@ -306,14 +302,12 @@ export function Floor({ run, finish, skin }) {
         m.dash = m.power = false;
         log += k;
         step(s, k);
-        if (s.t % 6 === 0)
-          beep(
-            [131, 165, 196, 220, 196, 165, 147, 110][Math.floor(s.t / 6) % 8] *
-              (s.max - s.t < 90 ? 2 : 1),
-            0.2,
-          );
+        if (s.max - s.t === 90) music("danger");
+        if (s.max - s.t === 36) fx("alarm");
         for (const msg of s.events) {
-          beep(msg === "OUCH!" ? 90 : 690);
+          if (msg === "OUCH!") fx("roar");
+          if (msg === "GOT IT!") fx(s.target === 0 ? "bird" : "ding");
+          if (["SHIELD!", "TURBO!", "REPAIR!"].includes(msg)) fx("rare");
           blips.push({ ...s.player, msg, end: now / 1000 + 0.72 });
         }
         H({ ...s });
@@ -332,7 +326,7 @@ export function Floor({ run, finish, skin }) {
     window.addEventListener("blur", hide);
     return () => {
       cancelAnimationFrame(id);
-      audio.current?.close();
+
       window.removeEventListener("keydown", key);
       window.removeEventListener("keyup", key);
       window.removeEventListener("blur", hide);
@@ -359,9 +353,7 @@ export function Floor({ run, finish, skin }) {
         <b>{Math.ceil((s.max - s.t) / 12)}s</b>
         <button
           onClick={() => {
-            unlock();
-            quiet.current = !mute;
-            M(!mute);
+            toggleSound();
           }}
         >
           {mute ? "Unmute" : "Sound on"}
@@ -404,7 +396,6 @@ export function Floor({ run, finish, skin }) {
           className="stick"
           aria-label="Drag to move"
           onPointerDown={(e) => {
-            unlock();
             e.currentTarget.setPointerCapture(e.pointerId);
             stick(e);
           }}
@@ -415,7 +406,6 @@ export function Floor({ run, finish, skin }) {
         </button>
         <button
           onPointerDown={() => {
-            unlock();
             move.current.dash = true;
           }}
         >
@@ -425,7 +415,6 @@ export function Floor({ run, finish, skin }) {
         </button>
         <button
           onPointerDown={() => {
-            unlock();
             move.current.power = true;
           }}
         >

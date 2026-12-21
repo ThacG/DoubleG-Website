@@ -27,9 +27,18 @@ function Theme() {
   const [theme, set] = useState(themeInit);
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme:dark)");
-    const update = () =>
-      (document.documentElement.dataset.theme =
-        theme === "system" ? (media.matches ? "midnight" : "day") : theme);
+    const update = () => {
+      document.documentElement.dataset.season =
+        theme === "frost" ? "frost" : "";
+      document.documentElement.dataset.theme =
+        theme === "frost"
+          ? "midnight"
+          : theme === "system"
+            ? media.matches
+              ? "midnight"
+              : "day"
+            : theme;
+    };
     update();
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
@@ -57,6 +66,7 @@ function Theme() {
         <option value="day">Daylight</option>
         <option value="midnight">Midnight</option>
         <option value="violet">Violet</option>
+        <option value="frost">Frost shift</option>
       </select>
     </label>
   );
@@ -111,7 +121,16 @@ export const crew = [
     "Use /new in Discord for private reports. Keep personal details out of public posts.",
   ],
 ];
+import { Mixer, Radio } from "./Sound";
+import { Hunt, Lift } from "./Extras";
+import "./v5.css";
 const news = [
+  [
+    "night-shift",
+    "V5 · Studio V10",
+    "The crew is on the air",
+    "Listen to seven crew voices, catch a runaway chicken on Home and team up against a weekly boss. Open Sound in the top bar to mix music, effects and voices. Use /raid in Discord to see how close we are.",
+  ],
   [
     "studio-v9",
     "Studio",
@@ -235,6 +254,7 @@ function Nav({ path, user }) {
           </L>
         ))}
       </nav>
+      <Mixer path={path} />
       <Theme />
       <L c="signin" to={user ? "/account" : "/login"}>
         {user ? "My account" : "Sign in"}
@@ -254,7 +274,18 @@ function Nav({ path, user }) {
 function Home() {
   return (
     <>
-      <section className="hero">
+      <section
+        className="hero"
+        onPointerMove={(e) => {
+          if (e.pointerType === "mouse")
+            e.currentTarget.style.setProperty(
+              "--pan",
+              (e.clientX / innerWidth - 0.5) * 12 + "px",
+            );
+        }}
+      >
+        <span className="snow5" aria-hidden="true" />
+        <Hunt />
         <div className="copy">
           <div className="tag">
             <span />
@@ -336,6 +367,7 @@ function Crew({ who }) {
         <h2>{name}</h2>
         <strong>{role}</strong>
         <p>{bio}</p>
+        <Radio name={name} key={name} />
         <blockquote>{line}</blockquote>
         <L c="btn" to="/about">
           Inside DoubleG <ArrowUpRight />
@@ -527,6 +559,7 @@ function App() {
   }, [path]);
   return (
     <>
+      <Lift path={path} />
       <Nav path={path} user={user} />
       <div key={path}>
         {path === "/" ? (

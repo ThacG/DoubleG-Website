@@ -203,6 +203,15 @@ function BotForm({ bot, d, send, busy }) {
       Date.parse(day) >=
         Math.floor(Date.now() / 86400000) * 86400000 - (period - 1) * 86400000,
   );
+  const series = Array.from({ length: period }, (_, i) => {
+    const day = new Date(Date.now() - (period - 1 - i) * 86400000)
+      .toISOString()
+      .slice(0, 10);
+    return {
+      day,
+      count: usage.filter((r) => r[1] === day).reduce((n, r) => n + r[2], 0),
+    };
+  });
   const sum = (index) => usage.reduce((s, row) => s + row[index], 0);
   function preview() {
     for (const k of changed) {
@@ -293,6 +302,30 @@ function BotForm({ bot, d, send, busy }) {
                 ))}
               </select>
             </label>
+            <div
+              className="bars5"
+              key={period}
+              role="img"
+              aria-label={series
+                .map((v) => v.day + " · " + v.count + " requests")
+                .join(", ")}
+            >
+              {series.map(({ day, count }) => (
+                <i
+                  key={day}
+                  title={day + " · " + count + " requests"}
+                  style={{
+                    height:
+                      Math.max(
+                        3,
+                        (100 * count) /
+                          Math.max(1, ...series.map((v) => v.count)),
+                      ) + "%",
+                    opacity: count ? 1 : 0.3,
+                  }}
+                />
+              ))}
+            </div>
             <strong>
               {sum(2)} requests · {sum(4)} tokens · ${(sum(3) / 1e6).toFixed(4)}{" "}
               estimated
@@ -407,7 +440,9 @@ export function Dashboard({ d, busy, send }) {
               <img alt="" src={"/" + n + ".webp"} />
               <span>
                 {n}
-                <em>{online ? "Connected" : t ? "Delayed" : "No signal"}</em>
+                <em className={online ? "live5" : ""}>
+                  {online ? "Connected" : t ? "Delayed" : "No signal"}
+                </em>
               </span>
               <ChevronRight size={16} />
             </button>
@@ -415,7 +450,7 @@ export function Dashboard({ d, busy, send }) {
         })}
       </div>
       <div className="desk9">
-        <div className="hero9">
+        <div className="hero9" key={bot}>
           <img src={"/" + chosen[0] + ".webp"} alt="" />
           <div>
             <h3>{chosen[0]}</h3>

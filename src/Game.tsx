@@ -1,3 +1,5 @@
+import { Raid } from "./Extras";
+import { music, fx, speak, lines } from "./Sound";
 import React, { useState, useEffect } from "react";
 import { crew, L } from "./main";
 import { contract, rarity, lists, perks, powers, hints } from "./engine.mjs";
@@ -48,6 +50,7 @@ function guest(mode, code, hero, prev = null, perk = null) {
   let c = mode === "workshop" ? code : contract(seed);
   if (p[9] && prev) c = c.slice(0, 3) + ((+c[3] + 5) % 10) + c[4];
   return {
+    version: 10,
     base,
     mode,
     custom: mode === "workshop" ? code : "",
@@ -98,7 +101,12 @@ export function Game({ d, send, busy, msg, work = false }) {
     if (busy) return;
     let next;
     if (a) {
-      const data = await send({ action, nonce: run?.nonce, ...extra });
+      const data = await send({
+        action,
+        version: 10,
+        nonce: run?.nonce,
+        ...extra,
+      });
       if (!data) return;
       next = data.arc.active;
     } else if (action === "launch") next = guest(extra.mode, code, hero);
@@ -126,6 +134,24 @@ export function Game({ d, send, busy, msg, work = false }) {
       S(s.done);
     }
   }
+  const voice =
+    run && crew[run.hero][0].toLowerCase() + (stage === "won" ? 2 : 3);
+  useEffect(() => {
+    music(
+      stage === "live"
+        ? run.boss || run.floor % 5 === 0
+          ? "danger"
+          : "gameplay"
+        : "elevator",
+    );
+    if (stage === "rolling") fx("print");
+    if (stage === "ready") fx(rarity(current) >= 3 ? "rare" : "ding");
+    if (stage === "won" || stage === "lost") {
+      fx(stage === "won" ? "win" : "roar");
+      speak(voice);
+    }
+    if (stage === "banked") fx("rare");
+  }, [stage]);
   if (stage === "live")
     return (
       <main className="arcade playing">
@@ -145,7 +171,7 @@ export function Game({ d, send, busy, msg, work = false }) {
     <main className="arcade">
       <section className="machine">
         <div className="machinehead">
-          <b>▲ {run ? "FLOOR " + run.floor : "DOUBLEG • 08"}</b>
+          <b>▲ {run ? "FLOOR " + run.floor : "DOUBLEG • 10"}</b>
           {a ? (
             <L to="/hub">{a.balance} GG ↗</L>
           ) : (
@@ -153,6 +179,7 @@ export function Game({ d, send, busy, msg, work = false }) {
           )}
         </div>
         <h3>{work ? "Workshop" : "Contract Chaos"}</h3>
+        {lobby && !work && <Raid a={a} />}
         {msg && <p role="status">{msg}</p>}
         {stage === "proof" ? (
           <>
@@ -342,6 +369,20 @@ export function Game({ d, send, busy, msg, work = false }) {
                   {dates[rarity(current)]} · {explain[+current[0]]}{" "}
                   {threat[+current[3]]}. Then return to the lift.
                 </p>
+                {run.version === 10 && (
+                  <p>
+                    Grab the cyan + for{" "}
+                    {
+                      ["a shield", "turbo speed", "a heart and skill recharge"][
+                        run.seed % 3
+                      ]
+                    }
+                    .{" "}
+                    {run.floor >= 3
+                      ? "Watch for a row of warning lights. Dash before they turn red!"
+                      : ""}
+                  </p>
+                )}
                 <p>
                   Move with WASD or drag the pad. Dash through shelves with
                   Space. Use E for {powers[run.hero]}. Avoid red tiles.
@@ -369,6 +410,20 @@ export function Game({ d, send, busy, msg, work = false }) {
                       : "Banked " + (run.paid ?? 0) + " GG"}{" "}
                   · {run.points} pts
                 </h4>
+                {(stage === "won" || stage === "lost") && (
+                  <p className="quote5">
+                    <img alt="" src={"/" + crew[run.hero][0] + ".webp"} />
+                    {lines[voice]}
+                  </p>
+                )}
+                {stage === "won" && !run.custom && a?.raid && (
+                  <>
+                    <div className="medal5">
+                      ✦ +{run.floor % 5 === 0 ? 5 : 1} team damage
+                    </div>
+                    <Raid a={a} />
+                  </>
+                )}
                 {stage === "won" && run.custom && a && (
                   <button
                     className="btn orange"

@@ -1,4 +1,11 @@
-# Website after V4
+# Website after V5
+
+## Delivered in V5 · 22 December 2026
+
+- Seven animated crew mascots, Studio Radio with captions, four clips per character, six music loops and eight cues in public/audio. The existing Yuki voice and six library voices were used. The countdown is synthesised locally. See audio-v5.json for provenance. No runtime ElevenLabs requests or API keys.
+- Sound starts off. Use the speaker menu to adjust three channels. Added Frost shift, lift doors, motion preferences, pointer parallax and a four-tap local golden egg. Crew expression changes are stylised, not phoneme tracking.
+- Contract Chaos shares V10 rules with Railway. Added supplies, sweep warnings, a rotating weekly team goal, GG payouts, two titles, streak tracking and asynchronous daily score comparisons with mutual friends. Dashboard usage bars, heartbeats and selected progress fields refresh every minute on visible pages outside play.
+- Tested 27 web tests, a production build, simulated access and login flows and Chromium on Home, Crew and Contracts. Check mobile Safari audio, real devices and the first live weekly settlement. After deployment refresh open tabs, turn on sound and use /setup_server and /onboard in Discord for reward roles and guides. No new Netlify variables.
 
 ## Delivered in V4 · 22 December 2026
 
@@ -17,5 +24,5 @@
 
 - Add per-topic notifications, blocks, broader historical searches, worker uptime charts and custom date ranges. Add pass deletion and self-serve export with retention rules.
 - Expand the ticket inbox after privacy review. Conversations, full transcripts, staff assignment and destructive actions currently use Discord. Role grants also stay there. Extend guarded per-bot undo to whole-studio snapshots with separate approval.
-- Add richer branded crew animation, custom sound effects, seasonal cosmetics, live cooperative events and friend races. Current challenges share builds asynchronously.
+- Consider bespoke studio voices for the six library cast members, full character rigs, more dialogue and live multiplayer races. Current races compare daily scores asynchronously.
 - Add Roblox verification, in-game entitlements and secure fulfilment only after the game backend exists. GG has no cash or Robux value. No automated release to Roblox is enabled.
