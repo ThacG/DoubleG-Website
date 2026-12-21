@@ -1,3 +1,4 @@
+import { finish, isReturn } from "./authReturn.mjs";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -474,4 +475,25 @@ function App() {
     </>
   );
 }
-createRoot(document.querySelector("#root")).render(<App />);
+const root = createRoot(document.querySelector("#root"));
+async function boot() {
+  const url = new URL(location.href);
+  let pending = false;
+  try {
+    const start = Number(sessionStorage.getItem("doubleg-discord-start"));
+    sessionStorage.removeItem("doubleg-discord-start");
+    pending =
+      Date.now() - start < 600000 && ["/", "/account"].includes(url.pathname);
+  } catch {}
+  if (auth && (isReturn(url) || pending)) {
+    root.render(
+      <main className="wrap" role="status">
+        Finishing sign-in…
+      </main>,
+    );
+    const { path, message } = await finish(auth.auth, url);
+    history.replaceState(message ? { authNotice: message } : {}, "", path);
+  }
+  root.render(<App />);
+}
+void boot();

@@ -6,7 +6,16 @@ import "./portal.css";
 const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 export const auth =
-  url && key ? createClient(url, key, { auth: { flowType: "pkce" } }) : null;
+  url && key
+    ? createClient(url, key, {
+        auth: {
+          flowType: "pkce",
+          detectSessionInUrl: false,
+          persistSession: true,
+          autoRefreshToken: true,
+        },
+      })
+    : null;
 const back = location.origin + "/account";
 const usd = (n) => "$" + (n / 1e6).toFixed(4);
 function Login({ path, user }) {
@@ -32,8 +41,17 @@ function Login({ path, user }) {
       wait(false);
     }
   }
-  const oauth = () =>
-    run(() =>
+  const oauth = () => {
+    try {
+      const k = "doubleg-storage-test";
+      localStorage.setItem(k, "1");
+      localStorage.removeItem(k);
+      sessionStorage.setItem("doubleg-discord-start", String(Date.now()));
+    } catch {
+      set("Allow site storage in this browser to sign in with Discord.");
+      return;
+    }
+    return run(() =>
       user
         ? auth.auth.linkIdentity({
             provider: "discord",
@@ -44,10 +62,16 @@ function Login({ path, user }) {
             options: { redirectTo: back },
           }),
     );
+  };
   return (
     <main className="login">
       <section className="panel">
         <small>DoubleG Studio</small>
+        {history.state?.authNotice && (
+          <p role="alert" className="notice">
+            {history.state.authNotice}
+          </p>
+        )}
         <h2>
           {user && !reset
             ? "Link Discord"
