@@ -1,0 +1,246 @@
+.theme8 {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: #e4edff;
+  color: #124bbb;
+  border-radius: 50%;
+  width: 37px;
+  height: 37px;
+  flex: none;
+  font-size: 23px;
+  cursor: pointer;
+}
+.theme8 select {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  padding: 0;
+}
+.theme8:focus-within {
+  outline: 3px solid #ffbc26;
+}
+header nav {
+  gap: 1.65vw;
+}
+.portal .tabs {
+  margin: 20px 0;
+}
+.portal article label {
+  margin-block: 14px;
+}
+.portal details {
+  padding: 12px;
+  border: 1px solid #7987a280;
+  margin-bottom: 10px;
+  border-radius: 10px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+.check8 {
+  display: flex;
+  gap: 8px;
+}
+.check8 input {
+  width: 18px;
+}
+.embed8 {
+  padding: 18px;
+  background: #222738;
+  border-radius: 8px;
+  border-left: 4px solid #618bff;
+  color: white;
+  margin-bottom: 16px;
+  white-space: pre-line;
+}
+.embed8 span {
+  background: #38476e;
+  border-radius: 6px;
+  padding: 8px;
+  display: block;
+}
+.badge8 {
+  color: white;
+  background: linear-gradient(120deg, #061432, #1661d2);
+  background-size: cover;
+  border: 2px solid #3c89e9;
+}
+.badge8 small {
+  color: #bcdfff;
+}
+.badge8 .avatar {
+  float: right;
+}
+.badge8.cyan {
+  border-color: cyan;
+}
+.badge8.frame .avatar {
+  outline: 4px double #cb91ff;
+}
+.badge8.plate h3 {
+  color: #ffd151;
+}
+.badge8.legend {
+  border: 4px double gold;
+}
+@keyframes aurora8 {
+  50% {
+    background-position: 100% center;
+  }
+}
+.badge8.motion {
+  background-size: 170% 140%;
+  animation: aurora8 6s ease-in-out infinite;
+}
+[data-theme="midnight"],
+[data-theme="violet"] {
+  --blue: #80caff;
+  --ground: #080f20;
+  --surface: #131f36;
+  --border: #344568;
+  --ink: #0b101d;
+  --soft: #203354;
+  background: var(--ground);
+  color: #ecf4ff;
+  color-scheme: dark;
+}
+[data-theme="violet"] {
+  --blue: #d0a8ff;
+  --ground: #140d24;
+  --surface: #28183f;
+  --border: #503971;
+  --soft: #3d265c;
+}
+:is([data-theme="midnight"], [data-theme="violet"])
+  :is(
+    header,
+    footer,
+    nav.open,
+    article:not(.badge8),
+    .story,
+    .panel:not(.pass),
+    .cards > a
+  ) {
+  background: var(--surface);
+  border-color: var(--border);
+  color: #ecf4ff;
+}
+:is([data-theme="midnight"], [data-theme="violet"])
+  :is(input, textarea, select, .tabs > *:not(.chosen), .theme8, .signin) {
+  color: white;
+  background: var(--soft);
+  border-color: var(--border);
+}
+:is([data-theme="midnight"], [data-theme="violet"]) .btn.primary {
+  background: #1563ef;
+  color: white;
+}
+:is([data-theme="midnight"], [data-theme="violet"]) .hero:before {
+  filter: brightness(0.72);
+}
+:is([data-theme="midnight"], [data-theme="violet"]) .hero {
+  background: var(--ground);
+}
+:is([data-theme="midnight"], [data-theme="violet"]) .hero:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--ground) 0%, transparent 75%);
+  z-index: -1;
+}
+:is([data-theme="midnight"], [data-theme="violet"]) .hero h1 {
+  color: white;
+}
+:is([data-theme="midnight"], [data-theme="violet"]) .hero h1 em {
+  color: var(--blue);
+  text-shadow: 4px 4px #080d1b;
+}
+:is([data-theme="midnight"], [data-theme="violet"]) h1:after {
+  background: white;
+}
+:is([data-theme="midnight"], [data-theme="violet"]) .notice {
+  background: #4c361d;
+  color: #ffdf96;
+}
+@media (max-width: 1180px) {
+  header nav {
+    display: none;
+  }
+  header nav.open {
+    position: absolute;
+    inset: 100% 0 auto;
+    display: grid;
+    gap: 20px;
+    padding: 24px;
+    background: white;
+    border-block: 2px solid;
+  }
+  header nav a {
+    width: fit-content;
+  }
+  header .menu {
+    display: grid;
+  }
+  .theme8 {
+    margin-left: auto;
+  }
+  header .signin {
+    margin-left: 0;
+  }
+  header {
+    gap: 14px;
+  }
+}
+@media (max-width: 740px) {
+  :is([data-theme="midnight"], [data-theme="violet"]) .hero:after {
+    background: linear-gradient(var(--ground) 22%, transparent 70%);
+  }
+  header {
+    gap: 9px;
+  }
+  header .signin {
+    padding: 9px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  header .signin svg {
+    display: none;
+  }
+  .theme8 {
+    width: 31px;
+    height: 31px;
+  }
+  header .brand {
+    font-size: clamp(15px, 4.45vw, 22px);
+  }
+}
+@media (max-width: 364px) {
+  header {
+    gap: 5px;
+  }
+  header .brand {
+    font-size: 14px;
+  }
+  header .signin {
+    font-size: 12px;
+    padding: 8px 6px;
+  }
+}
+.otp8 {
+  font: 800 26px monospace;
+  letter-spacing: 0.35em;
+  text-align: center;
+  max-width: 100%;
+  padding-inline: 4px;
+}
+.login form {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.login .panel {
+  overflow-wrap: anywhere;
+}

@@ -1,388 +1,435 @@
-import React, { useState, useEffect, useRef } from "react";
-import {
-  Dice5,
-  ArrowDown,
-  ArrowUp,
-  ArrowLeft,
-  ArrowRight,
-  Share2,
-  Trophy,
-  Volume2,
-  VolumeX,
-  Star,
-} from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { crew, L } from "./main";
+import { contract, rarity, lists, perks, powers, hints } from "./engine.mjs";
+import { Floor } from "./Floor";
 import "./game.css";
-const jobs = ["Collect", "Rescue", "Rush"],
-  targets = ["🐔 Chicken", "🍎 Apple", "🥛 Milk", "🍌 Banana", "🧸 Bear"],
-  enemies = ["🦖 T-Rex", "🛒 Cart", "👻 Ghost"];
-const roll = () => [
-  Math.floor(Math.random() * 3),
-  Math.floor(Math.random() * 5),
-  Math.floor(Math.random() * 3),
+export const names = (code) => [...code].map((k, i) => lists[i][+k]);
+const dates = ["Standard", "Rare", "Epic", "Legendary", "Mythical"];
+const explain = [
+  "Grab all four targets.",
+  "Bring one target at a time to the lift.",
+  "Chase down three runaway targets.",
+  "Stay near the centre for nine seconds.",
+  "Each pickup speeds up your pursuers.",
 ];
-const read = (key, def) => {
-  try {
-    return JSON.parse(localStorage.getItem(key)) ?? def;
-  } catch {
-    return def;
-  }
-};
-function save(k, v) {
-  try {
-    localStorage.setItem(k, JSON.stringify(v));
-  } catch {}
+const ability = [
+  "Stop enemies for four seconds",
+  "Trace routes to targets",
+  "Disable hazards",
+  "Block enemies around your position",
+  "Rewind three seconds",
+  "Boost this floor’s pay by 50%",
+  "Ignore hits for four seconds",
+];
+const threat = [
+  "Charges through shelves",
+  "Sweeps across the aisle",
+  "Look at it to stop it",
+  "A fake pickup wakes nearby",
+  "Wait quietly to avoid patrols",
+  "Passes through walls",
+  "Gets faster with every pickup",
+  "Follows your past movements",
+  "Pulls you closer",
+  "The exit changes position",
+];
+function guest(mode, code, hero, prev = null, perk = null) {
+  const base =
+    prev?.base ??
+    (mode === "daily"
+      ? ((Math.floor(Date.now() / 86400000) * 48271) % 2147483646) + 1338
+      : mode === "workshop"
+        ? (Number(code) + 1) * 7919
+        : 1 + Math.floor(Math.random() * 2000000000));
+  const floor = prev ? prev.floor + 1 : 1,
+    seed = prev ? ((base + 7919 * (floor - 1)) % 2147483646) + 1 : base;
+  let p = prev ? [...prev.perks] : Array(10).fill(0);
+  if (prev) p[perk]++;
+  let c = mode === "workshop" ? code : contract(seed);
+  if (p[9] && prev) c = c.slice(0, 3) + ((+c[3] + 5) % 10) + c[4];
+  return {
+    base,
+    mode,
+    custom: mode === "workshop" ? code : "",
+    hero: mode === "daily" ? 0 : hero,
+    seed,
+    code: c,
+    floor,
+    perks: p,
+    offers: [0, 3, 7].map((x) => (seed + x) % 10),
+    points: prev?.points || 0,
+    pot: 0,
+    phase: "play",
+  };
 }
-const distance = (a, b) =>
-  Math.abs((a % 5) - (b % 5)) + Math.abs(Math.floor(a / 5) - Math.floor(b / 5));
-const moves = [-5, -1, 5, 1];
-export function Game() {
-  const code = new URLSearchParams(location.search).get("roll");
-  const [r, R] = useState(() =>
-    /^[0-2][0-4][0-2]$/.test(code || "")
-      ? code.split("").map(Number)
-      : [0, 0, 0],
-  );
-  const [phase, P] = useState("ready"),
-    [floor, F] = useState(1),
-    [score, S] = useState(0),
-    [best, B] = useState(() => read("best", 0)),
-    [map, M] = useState(null),
-    [msg, N] = useState(""),
-    [mute, U] = useState(false),
-    [favs, V] = useState(() => read("favs", [])),
-    audio = useRef(null),
-    timer = useRef(null);
-  function sound(freq) {
-    if (mute || !window.AudioContext) return;
-    try {
-      let ctx = (audio.current ??= new AudioContext()),
-        osc = ctx.createOscillator(),
-        vol = ctx.createGain();
-      osc.frequency.value = freq;
-      osc.type = "triangle";
-      osc.connect(vol);
-      vol.connect(ctx.destination);
-      vol.gain.setValueAtTime(0.18, ctx.currentTime);
-      vol.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.23);
-    } catch {}
-  }
-  useEffect(
-    () => () => {
-      clearInterval(timer.current);
-      audio.current?.close();
-    },
-    [],
-  );
-  function spin() {
-    sound(180);
-    P("rolling");
-    N("");
-    let ticks = 0;
-    timer.current = setInterval(() => {
-      R(roll());
-      if (++ticks === 10) {
-        clearInterval(timer.current);
-        P("ready");
-        sound(780);
+export function Game({ d, send, busy, msg, work = false }) {
+  const a = d?.arc;
+  const shared = new URLSearchParams(location.search).get("build");
+  const [code, C] = useState(
+      /^[0-4]\d{3}[0-5]$/.test(shared || "") ? shared : "00000",
+    ),
+    [hero, B] = useState(0),
+    [run, R] = useState(null),
+    [stage, S] = useState("menu"),
+    [pending, T] = useState(""),
+    [spin, Z] = useState("00000"),
+    [saved, V] = useState(() => {
+      try {
+        return JSON.parse(localStorage.getItem("chaos") || "[]");
+      } catch {
+        return [];
       }
-    }, 72);
-  }
-  function play() {
-    sound(510);
-    M({
-      p: 22,
-      e: 12,
-      turn: 0,
-      left: (r[0] === 2 ? 15 : r[0] === 1 ? 19 : 24) - Math.min(3, floor - 1),
-      items:
-        r[0] === 0
-          ? [0, 4, 14]
-          : r[0] === 1
-            ? [0, 4]
-            : [Math.random() < 0.5 ? 0 : 4],
-      hearts: 2,
     });
-    P("playing");
-    N("Collect every target, then return to the lift.");
-  }
-  function step(delta) {
-    if (phase !== "playing") return;
-    let { p, e, turn, left, items, hearts } = map;
-    if (p + delta < 0 || p + delta >= 25 || distance(p, p + delta) !== 1)
-      return;
-    p += delta;
-    turn++;
-    left--;
-    let hit = p === e;
-    let found = items.includes(p);
-    items = items.filter((x) => x !== p);
-    if (p === 22 && !items.length) {
-      const next = score + 100 * floor + left * 10 + hearts * 25;
-      S(next);
-      sound(920);
-      P("won");
-      N("Floor cleared! Take the points or risk them on another shift.");
-      return;
-    }
-    let candidates = moves
-      .map((d) => e + d)
-      .filter((i) => i >= 0 && i < 25 && distance(i, e) === 1);
-    if (!hit) {
-      if (r[2] === 0 && turn % 2 === 0)
-        e = candidates.sort((x, y) => distance(x, p) - distance(y, p))[0];
-      if (r[2] === 1) e = e < 14 ? e + 1 : 10;
-      if (r[2] === 2 && turn % 3 === 0) e = map.p;
-    }
-    hit = hit || e === p;
-    if (hit) {
-      hearts--;
-      e = 12;
-      if (e === p) e = 2;
-    }
-    M({ p, e, turn, left, items, hearts });
-    if (!left || !hearts) {
-      P("lost");
-      sound(82);
-      N(
-        !left
-          ? "The lift closed. Shift points lost!"
-          : "Caught twice. Shift points lost!",
-      );
-      return;
-    }
-    sound(hit ? 105 : found ? 730 : 310);
-    N(
-      hit
-        ? "Ouch! One more hit ends the shift."
-        : !items.length
-          ? "All clear! Return to the green lift."
-          : found
-            ? "Got one! Keep moving."
-            : "",
-    );
-  }
+  const current =
+    stage === "rolling" ? spin : run?.code || (work ? code : "00000");
   useEffect(() => {
-    function key(e) {
-      let i = ["ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"].indexOf(
-        e.key,
-      );
-      if (i < 0) i = ["w", "a", "s", "d"].indexOf(e.key.toLowerCase());
-      if (i !== -1 && phase === "playing") {
-        e.preventDefault();
-        step(moves[i]);
-      }
-    }
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  });
-  function reset() {
-    if (phase === "won" && score > best) {
-      B(score);
-      save("best", score);
-    }
-    S(0);
-    F(1);
-    P("ready");
-    N("");
+    if (stage !== "rolling") return;
+    let n = 0,
+      id = setInterval(() => {
+        Z(contract(Math.floor(Math.random() * 30000)));
+        if (++n >= 10) {
+          clearInterval(id);
+          S("ready");
+        }
+      }, 65);
+    return () => clearInterval(id);
+  }, [stage]);
+  async function act(action, extra = {}) {
+    if (busy) return;
+    let next;
+    if (a) {
+      const data = await send({ action, nonce: run?.nonce, ...extra });
+      if (!data) return;
+      next = data.arc.active;
+    } else if (action === "launch") next = guest(extra.mode, code, hero);
+    else if (action === "next")
+      next = guest(run.mode, code, hero, run, extra.perk);
+    else next = { ...run, phase: "banked" };
+    R(next);
+    S(next.phase === "play" ? "rolling" : next.phase);
   }
-  let id = r.join(""),
-    values = [jobs[r[0]], targets[r[1]], enemies[r[2]]],
-    playing = phase === "playing";
+  function finish(keys, s) {
+    if (a) {
+      T(keys);
+      S("proof");
+      act("finish", { keys });
+    } else {
+      R({
+        ...run,
+        phase: s.done,
+        points:
+          run.points +
+          (s.done === "won"
+            ? 100 + Math.max(0, 480 - s.t) + 50 * !s.damage + 200 * s.boss
+            : 0),
+      });
+      S(s.done);
+    }
+  }
+  if (stage === "live")
+    return (
+      <main className="arcade playing">
+        <Floor
+          run={run}
+          finish={finish}
+          skin={a?.stats?.outfit?.includes("skin")}
+        />
+      </main>
+    );
+  const lobby = stage === "menu";
+  const reset = () => {
+    R(null);
+    S("menu");
+  };
   return (
-    <section className="arcade">
-      <div className="machine">
+    <main className="arcade">
+      <section className="machine">
         <div className="machinehead">
-          <b>▲ FLOOR {String(floor).padStart(2, "0")}</b>
-          <span>
-            <Trophy size={17} /> Best {best} · {score} pts
-          </span>
-          <button aria-label="Toggle sound" onClick={() => U(!mute)}>
-            {mute ? <VolumeX /> : <Volume2 />}
-          </button>
+          <b>▲ {run ? "FLOOR " + run.floor : "DOUBLEG • 08"}</b>
+          {a ? (
+            <L to="/hub">{a.balance} GG ↗</L>
+          ) : (
+            <L to="/login">Practice · Sign in for GG ↗</L>
+          )}
         </div>
-        <h3>Contract rush!</h3>
-        {!playing ? (
+        <h3>{work ? "Workshop" : "Contract Chaos"}</h3>
+        {msg && <p role="status">{msg}</p>}
+        {stage === "proof" ? (
           <>
-            <div className="slots">
-              {values.map((v, i) => (
-                <div key={i}>
-                  <small>{["Task", "Target", "Threat"][i]}</small>
-                  <span>{i ? v.split(" ")[0] : ["📦", "🛟", "⚡"][r[0]]}</span>
-                  {i ? v.split(" ")[1] : v}
-                </div>
-              ))}
-            </div>
-            <p aria-live="polite">
-              {msg ||
-                [
-                  "Collect three targets",
-                  "Rescue two targets",
-                  "Grab one target in fewer moves",
-                ][r[0]] + " and reach the green lift. Two hits and you’re out."}
+            <p>
+              {busy
+                ? "Yuki is checking your run…"
+                : "Replay awaiting verification. Check your connection or reload to recover the last saved floor."}
             </p>
-            <div className="row">
-              {phase === "won" ? (
-                <>
-                  <button className="btn" onClick={reset}>
-                    Bank {score} points
-                  </button>
-                  <button
-                    className="btn orange"
-                    onClick={() => {
-                      F(floor + 1);
-                      spin();
-                    }}
-                  >
-                    Risk another floor
-                  </button>
-                </>
-              ) : phase === "lost" ? (
-                <button className="btn orange" onClick={reset}>
-                  New shift
-                </button>
-              ) : (
-                <>
-                  <button
-                    className="btn"
-                    disabled={phase === "rolling"}
-                    onClick={spin}
-                  >
-                    <Dice5 />
-                    Roll contract
-                  </button>
-                  <button
-                    className="btn orange"
-                    disabled={phase === "rolling"}
-                    onClick={play}
-                  >
-                    Start shift
-                  </button>
-                </>
-              )}
-            </div>
-            {phase === "ready" && (
-              <>
-                <div className="row extras">
-                  <button
-                    onClick={() => {
-                      let list = favs.includes(id)
-                        ? favs.filter((x) => x !== id)
-                        : [id, ...favs];
-                      V(list);
-                      save("favs", list);
-                    }}
-                  >
-                    <Star fill={favs.includes(id) ? "orange" : "none"} />
-                    {favs.includes(id) ? "Saved" : "Save roll"}
-                  </button>
-                  <button
-                    onClick={async () => {
-                      let url =
-                        location.origin +
-                        (import.meta.env.VITE_SUPABASE_URL
-                          ? "/contracts?roll=" + id
-                          : "/?roll=" + id + "#/contracts");
-                      try {
-                        await navigator.clipboard.writeText(url);
-                        N("Contract link copied!");
-                      } catch {
-                        prompt("Copy your contract", url);
-                      }
-                    }}
-                  >
-                    <Share2 />
-                    Share
-                  </button>
-                </div>
-                {favs.length > 0 && (
-                  <select
-                    aria-label="Saved contracts"
-                    value=""
-                    onChange={(e) => {
-                      if (e.target.value) {
-                        R(e.target.value.split("").map(Number));
-                        N("");
-                      }
-                    }}
-                  >
-                    <option value="">Saved contracts on this device</option>
-                    {favs.map((k) => (
-                      <option key={k} value={k}>
-                        {jobs[k[0]]} · {targets[k[1]]} · {enemies[k[2]]}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </>
-            )}
+            <button
+              className="btn"
+              disabled={busy}
+              onClick={() => act("finish", { keys: pending })}
+            >
+              Retry verification
+            </button>
           </>
         ) : (
           <>
-            <div className="hud">
-              {map.left} moves · {map.items.length} left ·{" "}
-              {"❤️".repeat(map.hearts)}
-            </div>
-            <p>
-              {
-                [
-                  "T-Rex chases every second move.",
-                  "Cart sweeps across the middle row.",
-                  "Ghost jumps to your last square every third move.",
-                ][r[2]]
-              }
-            </p>
-            <div className="board">
-              {Array.from({ length: 25 }, (_, i) => (
-                <button
-                  key={i}
-                  aria-label={"Square " + (i + 1)}
-                  className={
-                    (map.p === i ? "player " : i === 22 ? "lift " : "") +
-                    (distance(i, map.p) === 1 ? "near" : "")
-                  }
-                  onClick={() => step(i - map.p)}
-                >
-                  {map.p === i
-                    ? "🧑‍🔧"
-                    : map.e === i
-                      ? enemies[r[2]].split(" ")[0]
-                      : map.items.includes(i)
-                        ? targets[r[1]].split(" ")[0]
-                        : i === 22
-                          ? "🛗"
-                          : ""}
-                </button>
+            <div className="reels">
+              {names(current).map((label, i) => (
+                <div key={i}>
+                  <small>
+                    {["Job", "Target", "Floor", "Threat", "Twist"][i]}
+                  </small>
+                  {work && lobby ? (
+                    <select
+                      aria-label={
+                        ["Job", "Target", "Floor", "Threat", "Twist"][i]
+                      }
+                      value={code[i]}
+                      onChange={(e) =>
+                        C(code.slice(0, i) + e.target.value + code.slice(i + 1))
+                      }
+                    >
+                      {lists[i].map((x, j) => (
+                        <option key={x} value={j}>
+                          {x}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <b>{label}</b>
+                  )}
+                </div>
               ))}
             </div>
-            <p aria-live="polite">
-              {msg || "Use arrow keys or tap a lit square."}
-            </p>
-            <div className="row">
-              {[ArrowLeft, ArrowUp, ArrowDown, ArrowRight].map((Icon, i) => (
-                <button
-                  className="btn"
-                  key={i}
-                  aria-label={["Left", "Up", "Down", "Right"][i]}
-                  onClick={() => step([-1, -5, 5, 1][i])}
-                >
-                  <Icon />
-                </button>
-              ))}
-            </div>
-            <button
-              className="extras"
-              onClick={() => {
-                P("lost");
-                N("Shift ended.");
-              }}
-            >
-              End shift
-            </button>
+            {lobby ? (
+              <>
+                <p>
+                  Choose your partner · Every three verified clears unlock
+                  another. Daily shifts use Yuki.
+                </p>
+                <div className="squad">
+                  {crew.map(([n], i) => (
+                    <button
+                      key={n}
+                      disabled={!!a && i * 3 > (a.stats.wins || 0)}
+                      aria-pressed={hero === i}
+                      onClick={() => B(i)}
+                    >
+                      <img src={"/" + n + ".webp"} />
+                      {n}
+                    </button>
+                  ))}
+                </div>
+                <p>
+                  <strong>{powers[hero]}</strong> · {ability[hero]}
+                </p>
+                <div className="row">
+                  <button
+                    disabled={busy}
+                    className="btn orange"
+                    onClick={() =>
+                      act("launch", {
+                        mode: work ? "workshop" : "shift",
+                        code,
+                        hero,
+                      })
+                    }
+                  >
+                    {work ? "Test build" : "Roll a shift"}
+                  </button>
+                  {!work && (
+                    <button
+                      className="btn"
+                      disabled={busy}
+                      onClick={() => act("launch", { mode: "daily", hero: 0 })}
+                    >
+                      Daily challenge
+                    </button>
+                  )}
+                  <L c="btn" to={work ? "/contracts" : "/workshop"}>
+                    {work ? "Arcade" : "Build a contract"}
+                  </L>
+                </div>
+                {a?.active &&
+                  ["play", "won"].includes(a.active.phase) &&
+                  Date.now() / 1000 - a.active.at < 900 && (
+                    <p>
+                      <button
+                        onClick={() => {
+                          R(a.active);
+                          S(a.active.phase === "play" ? "ready" : "won");
+                        }}
+                      >
+                        ↻ Resume floor {a.active.floor} · New shifts replace
+                        your current run
+                      </button>
+                    </p>
+                  )}
+                {work ? (
+                  <>
+                    <p>
+                      Workshop clears prove a build works. Play ranked shifts
+                      for currency. Copy a link or publish after a verified
+                      clear.
+                    </p>
+                    <div className="row">
+                      <button
+                        onClick={() => {
+                          let list = saved.includes(code)
+                            ? saved.filter((v) => v !== code)
+                            : [code, ...saved];
+                          V(list);
+                          try {
+                            localStorage.setItem("chaos", JSON.stringify(list));
+                          } catch {}
+                        }}
+                      >
+                        {saved.includes(code) ? "★ Saved" : "☆ Save locally"}
+                      </button>
+                      <button
+                        onClick={() =>
+                          prompt(
+                            "Copy build link",
+                            location.origin + "/workshop?build=" + code,
+                          )
+                        }
+                      >
+                        Share build
+                      </button>
+                    </div>
+                    {saved.map((c) => (
+                      <button key={c} className="build" onClick={() => C(c)}>
+                        {names(c).join(" · ")}
+                      </button>
+                    ))}
+                    {a && (
+                      <>
+                        <h4>Community picks</h4>
+                        {a.builds.map(([c, tag, likes, liked]) => (
+                          <div className="row build" key={c}>
+                            <button
+                              onClick={() => {
+                                C(c);
+                                scrollTo(0, 0);
+                              }}
+                            >
+                              {names(c).join(" · ")} by {tag}
+                            </button>
+                            <button
+                              onClick={() => send({ action: "star", code: c })}
+                            >
+                              {liked ? "★" : "☆"} {likes}
+                            </button>
+                          </div>
+                        ))}
+                        <L to="/community">
+                          Missing a component? Pitch it to Yuki ↗
+                        </L>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <p>
+                    Reach the lift before time runs out. Bosses every five
+                    floors. Bank your GG or risk the pot.{" "}
+                    <L to="/hub">See rewards ↗</L>
+                  </p>
+                )}
+              </>
+            ) : stage === "rolling" ? (
+              <p>Printing contract…</p>
+            ) : stage === "ready" ? (
+              <>
+                <p>
+                  {dates[rarity(current)]} · {explain[+current[0]]}{" "}
+                  {threat[+current[3]]}. Then return to the lift.
+                </p>
+                <p>
+                  Move with WASD or drag the pad. Dash through shelves with
+                  Space. Use E for {powers[run.hero]}. Avoid red tiles.
+                </p>
+                <div className="row">
+                  <button
+                    className="btn orange"
+                    onClick={() => {
+                      S("live");
+                      scrollTo(0, 0);
+                    }}
+                  >
+                    Clock in
+                  </button>
+                  <button onClick={reset}>Back</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <h4>
+                  {stage === "won"
+                    ? "Floor cleared!"
+                    : stage === "lost"
+                      ? "Shift over · Pot lost"
+                      : "Banked " + (run.paid ?? 0) + " GG"}{" "}
+                  · {run.points} pts
+                </h4>
+                {stage === "won" && run.custom && a && (
+                  <button
+                    className="btn orange"
+                    onClick={() => send({ action: "publish", code: run.code })}
+                  >
+                    Publish verified build
+                  </button>
+                )}
+                {stage === "won" && !run.custom && (
+                  <>
+                    <button
+                      className="btn orange"
+                      disabled={busy}
+                      onClick={() => act("bank")}
+                    >
+                      {a ? "Bank " + run.pot + " GG" : "Finish practice"}
+                    </button>
+                    <p>
+                      Or pick a perk and risk the pot on floor {run.floor + 1}
+                    </p>
+                    <div className="row">
+                      {run.offers.map((i) => (
+                        <button
+                          key={i}
+                          className="build"
+                          disabled={busy}
+                          onClick={() => act("next", { perk: i })}
+                        >
+                          <strong>{perks[i]}</strong>
+                          <br />
+                          {hints[i]}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                <p>
+                  <button
+                    onClick={() =>
+                      prompt(
+                        "Share result",
+                        "Contract Chaos · Floor " +
+                          run.floor +
+                          " · " +
+                          run.points +
+                          " pts " +
+                          location.origin +
+                          "/workshop?build=" +
+                          current,
+                      )
+                    }
+                  >
+                    Share result ↗
+                  </button>{" "}
+                  · <button onClick={reset}>Return to lobby</button>
+                </p>
+              </>
+            )}
           </>
         )}
-      </div>
-    </section>
+      </section>
+    </main>
   );
 }

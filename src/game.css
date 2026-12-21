@@ -149,3 +149,170 @@
   padding: 10px 14px;
   touch-action: manipulation;
 }
+.arcade {
+  background: radial-gradient(ellipse at top, #16417d, #070d1c 80%);
+  padding: 4vw 3%;
+  min-height: 95svh;
+}
+.machine {
+  background: linear-gradient(150deg, #29384f, #0a101e);
+  box-shadow:
+    0 24px 44px #0009,
+    inset 0 2px 0 #ffffff52;
+}
+.arcade .btn {
+  margin: 0 auto;
+}
+.arcade p {
+  color: #c9d6ea;
+  max-width: 580px;
+}
+.arcade .row .btn {
+  margin: 0;
+}
+.reels,
+.squad,
+.scoreline,
+.pad {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.reels > div {
+  flex: 1 1 110px;
+  padding: 15px 2px;
+  color: white;
+  background: linear-gradient(#06090d, #283043 53%, #141c28 54%, #1f293b);
+  border: 2px solid #000;
+  box-shadow: 0 2px 0 #708296;
+  border-radius: 9px;
+}
+.reels small,
+.live small {
+  display: block;
+  color: #ffb347;
+  font: 700 12px monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 9px;
+}
+.reels select {
+  padding: 6px;
+  font-size: 14px;
+}
+.squad {
+  flex-wrap: nowrap;
+  max-width: 590px;
+  margin: auto;
+}
+.squad button {
+  font-size: clamp(10px, 2.6vw, 15px);
+  font-weight: 750;
+  min-width: 0;
+}
+.squad img {
+  display: block;
+  width: 65px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid #7185ac;
+  margin-bottom: 6px;
+}
+.squad [aria-pressed="true"] img {
+  border-color: #ffb446;
+  box-shadow: 0 0 16px #ff9207;
+}
+.arcade .build,
+.live button {
+  padding: 12px;
+  background: #283955;
+  border: 1px solid #506686;
+  border-radius: 12px;
+  margin: 6px;
+  color: white;
+}
+.arcade button:hover {
+  filter: brightness(1.22);
+}
+.arcade.playing {
+  padding: 8px;
+  min-height: 90svh;
+}
+.live {
+  max-width: min(850px, calc((100svh - 270px) * 1.36));
+  min-width: min(290px, 100%);
+  margin: auto;
+}
+.live canvas {
+  width: 100%;
+  display: block;
+  box-shadow: 0 0 0 3px #78dfff;
+  border-radius: 9px;
+}
+.live p {
+  font-size: 14px;
+  margin: 5px auto 12px;
+}
+.scoreline {
+  font-size: 14px;
+}
+.scoreline button {
+  margin: 0;
+  padding: 6px;
+}
+.pad {
+  touch-action: none;
+  user-select: none;
+  margin: 15px auto;
+  max-width: 430px;
+  flex-wrap: nowrap;
+}
+.pad button {
+  touch-action: none;
+  font-weight: 900;
+  margin: 0;
+  user-select: none;
+  color: #151d2e;
+  background: #ffb22e;
+  border: 3px solid #ffe7ae;
+  box-shadow: 0 5px #a65319;
+  border-radius: 25px;
+  min-height: 72px;
+  min-width: 74px;
+}
+.pad .stick {
+  font-size: 45px;
+  background: radial-gradient(#3799ff 34%, #1d3561 35%);
+  width: 100px;
+  height: 100px;
+  border-radius: 100%;
+  color: white;
+  border-color: #5ca5fb;
+  box-shadow: 0 5px #0a1a34;
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  body:has(.playing) header,
+  body:has(.playing) footer {
+    display: none;
+  }
+  .arcade .live {
+    max-width: calc(100svh - 38px);
+  }
+  .live .pad {
+    position: fixed;
+    inset: auto 2vw 3vh;
+    max-width: none;
+    pointer-events: none;
+  }
+  .pad button {
+    pointer-events: auto;
+  }
+  .pad .stick {
+    margin-right: auto;
+  }
+  .live small {
+    display: none;
+  }
+}

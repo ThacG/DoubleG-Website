@@ -1,3 +1,6 @@
+import { requestCode, verifyCode, changePassword } from "./emailCode.mjs";
+import { Game } from "./Game";
+import { Hub, Manage, Ticket, Request } from "./Hub";
 import React, { useEffect, useState, useRef } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { ArrowUpRight, RefreshCw } from "lucide-react";
@@ -19,50 +22,90 @@ export const auth =
 const back = location.origin + "/account";
 const usd = (n) => "$" + (n / 1e6).toFixed(4);
 function Login({ path, user }) {
-  let [msg, set] = useState(""),
-    [busy, wait] = useState(false);
   const register = path === "/register",
-    reset = path === "/reset-password",
-    forgot = path === "/forgot-password";
-  async function run(f, success = "") {
-    if (!auth) {
-      set("Connect Supabase in Netlify to enable sign-in.");
-      return;
+    recovery = path === "/forgot-password" || path === "/reset-password";
+  const [email, E] = useState(""),
+    [stage, S] = useState("start"),
+    [msg, N] = useState(""),
+    [busy, W] = useState(false),
+    [seconds, T] = useState(0);
+  const verified = useRef(null);
+  useEffect(() => {
+    if (seconds > 0) {
+      const t = setTimeout(() => T(seconds - 1), 1000);
+      return () => clearTimeout(t);
     }
-    wait(true);
+  }, [seconds]);
+  const api = auth?.auth;
+  async function run(fn) {
+    if (busy || !api) return;
+    W(true);
+    N("");
     try {
-      let { error, data } = await f();
-      if (error) throw error;
-      if (data?.session || (reset && !success)) go("/account");
-      else set(success);
-    } catch (e) {
-      set(e.message);
+      await fn();
+    } catch (err) {
+      N(err.message || "Please try again.");
     } finally {
-      wait(false);
+      W(false);
     }
   }
-  const oauth = () => {
-    try {
-      const k = "doubleg-storage-test";
-      localStorage.setItem(k, "1");
-      localStorage.removeItem(k);
-      sessionStorage.setItem("doubleg-discord-start", String(Date.now()));
-    } catch {
-      set("Allow site storage in this browser to sign in with Discord.");
-      return;
-    }
-    return run(() =>
-      user
-        ? auth.auth.linkIdentity({
-            provider: "discord",
-            options: { redirectTo: back },
-          })
-        : auth.auth.signInWithOAuth({
-            provider: "discord",
-            options: { redirectTo: back },
-          }),
-    );
-  };
+  function oauth() {
+    run(async () => {
+      try {
+        localStorage.setItem("doubleg-storage-test", "1");
+        localStorage.removeItem("doubleg-storage-test");
+        sessionStorage.setItem("doubleg-discord-start", String(Date.now()));
+      } catch {
+        throw Error(
+          "Allow site storage in this browser to sign in with Discord.",
+        );
+      }
+      const opts = { provider: "discord", options: { redirectTo: back } };
+      const { error } = await (user
+        ? api.linkIdentity(opts)
+        : api.signInWithOAuth(opts));
+      if (error) throw error;
+    });
+  }
+  function submit(e) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget),
+      password = String(f.get("password") || ""),
+      address = email.trim();
+    run(async () => {
+      if (stage === "code") {
+        verified.current = await verifyCode(
+          api,
+          recovery,
+          address,
+          String(f.get("token") || "").trim(),
+        );
+        if (recovery) S("new");
+        else go("/account");
+      } else if (stage === "new") {
+        await changePassword(
+          api,
+          verified.current,
+          password,
+          String(f.get("repeat")),
+        );
+        S("done");
+      } else if (recovery || register) {
+        await requestCode(api, recovery, address, password);
+        E(address);
+        T(60);
+        S("code");
+      } else {
+        const { error } = await api.signInWithPassword({
+          email: address,
+          password,
+        });
+        if (error) throw error;
+        go("/account");
+      }
+    });
+  }
+  const link = user && stage === "start" && !recovery;
   return (
     <main className="login">
       <section className="panel">
@@ -73,111 +116,181 @@ function Login({ path, user }) {
           </p>
         )}
         <h2>
-          {user && !reset
-            ? "Link Discord"
-            : register
-              ? "Join the crew"
-              : forgot || reset
-                ? "Reset password"
-                : "Sign in"}
+          {stage === "code"
+            ? "Check your email"
+            : stage === "new"
+              ? "New password"
+              : stage === "done"
+                ? "Password updated"
+                : link
+                  ? "Link Discord"
+                  : register
+                    ? "Join the crew"
+                    : recovery
+                      ? "Reset password"
+                      : "Sign in"}
         </h2>
         {!auth ? (
           <>
-            <p>
-              This private preview uses sample data. Your Discord account stays
-              separate.
-            </p>
+            <p>This preview uses sample data.</p>
             <L c="btn primary" to="/dashboard">
               Explore dashboard
             </L>
           </>
+        ) : stage === "done" ? (
+          <L c="btn primary" to="/account">
+            Continue to my account
+          </L>
         ) : (
           <>
-            {!reset && !forgot && (
+            {stage === "start" && !recovery && (
               <button disabled={busy} className="btn primary" onClick={oauth}>
-                {user ? "Link Discord" : "Continue with Discord"}{" "}
+                {link ? "Link Discord" : "Continue with Discord"}
                 <ArrowUpRight />
               </button>
             )}
-            {(!user || reset) && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  let f = new FormData(e.currentTarget),
-                    email = String(f.get("email")),
-                    password = String(f.get("password"));
-                  if (reset) run(() => auth.auth.updateUser({ password }));
-                  else if (forgot)
-                    run(
-                      () =>
-                        auth.auth.resetPasswordForEmail(email, {
-                          redirectTo: location.origin + "/reset-password",
-                        }),
-                      "Check your inbox for a reset link.",
-                    );
-                  else if (register)
-                    run(
-                      () =>
-                        auth.auth.signUp({
-                          email,
-                          password,
-                          options: { emailRedirectTo: back },
-                        }),
-                      "Check your inbox to verify your account.",
-                    );
-                  else
-                    run(() =>
-                      auth.auth.signInWithPassword({ email, password }),
-                    );
-                }}
-              >
-                {!reset && (
-                  <label>
-                    Email
-                    <input
-                      required
-                      type="email"
-                      name="email"
-                      autoComplete="email"
-                    />
-                  </label>
+            {!link && (
+              <form key={stage} onSubmit={submit}>
+                {stage === "code" ? (
+                  <>
+                    <p>
+                      If eligible, <strong>{email}</strong> will receive a
+                      six-digit{" "}
+                      {recovery ? "password recovery" : "registration"} code.
+                      Check your spam folder too.
+                    </p>
+                    <label>
+                      Verification code
+                      <input
+                        className="otp8"
+                        name="token"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        required
+                        pattern="[0-9]{6}"
+                        maxLength={6}
+                        placeholder="000000"
+                        autoFocus
+                      />
+                    </label>
+                  </>
+                ) : (
+                  <>
+                    {stage === "start" && (
+                      <label>
+                        Email
+                        <input
+                          name="email"
+                          type="email"
+                          autoComplete="email"
+                          value={email}
+                          required
+                          onChange={(e) => E(e.target.value)}
+                        />
+                      </label>
+                    )}
+                    {(!recovery || stage === "new") && (
+                      <label>
+                        {stage === "new" ? "New password" : "Password"}
+                        <input
+                          name="password"
+                          type="password"
+                          required
+                          minLength={8}
+                          autoComplete={
+                            register || recovery
+                              ? "new-password"
+                              : "current-password"
+                          }
+                        />
+                      </label>
+                    )}
+                    {stage === "new" && (
+                      <label>
+                        Confirm new password
+                        <input
+                          name="repeat"
+                          type="password"
+                          required
+                          minLength={8}
+                          autoComplete="new-password"
+                        />
+                      </label>
+                    )}
+                  </>
                 )}
-                {!forgot && (
-                  <label>
-                    {reset ? "New password" : "Password"}
-                    <input
-                      required
-                      minLength={8}
-                      type="password"
-                      name="password"
-                      autoComplete={
-                        register || reset ? "new-password" : "current-password"
-                      }
-                    />
-                  </label>
-                )}
-                <button disabled={busy} className="btn">
-                  {register
-                    ? "Create account"
-                    : forgot
-                      ? "Email recovery link"
-                      : reset
-                        ? "Update password"
-                        : "Sign in with email"}
+                <button disabled={busy} className="btn primary">
+                  {busy
+                    ? "Please wait…"
+                    : stage === "new"
+                      ? "Save password"
+                      : stage === "code"
+                        ? recovery
+                          ? "Verify recovery code"
+                          : "Verify and register"
+                        : register
+                          ? "Send registration code"
+                          : recovery
+                            ? "Send recovery code"
+                            : "Sign in with email"}
                 </button>
-                <div className="row">
-                  <L c="ink" to={register ? "/login" : "/register"}>
-                    {register ? "Sign in" : "Register"}
-                  </L>
-                  <L c="ink" to="/forgot-password">
-                    Forgot password?
-                  </L>
-                </div>
+                {stage === "code" ? (
+                  <div className="row">
+                    <button
+                      type="button"
+                      className="ink"
+                      disabled={busy || seconds > 0}
+                      onClick={() =>
+                        run(async () => {
+                          await requestCode(
+                            api,
+                            recovery,
+                            email,
+                            undefined,
+                            true,
+                          );
+                          T(60);
+                          N("Use the most recent code.");
+                        })
+                      }
+                    >
+                      Resend code {seconds > 0 ? "(" + seconds + "s)" : ""}
+                    </button>
+                    <button
+                      className="ink"
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        N("");
+                        S("start");
+                      }}
+                    >
+                      Change email
+                    </button>
+                  </div>
+                ) : (
+                  stage === "start" && (
+                    <div className="row">
+                      <L
+                        c="ink"
+                        to={register || recovery ? "/login" : "/register"}
+                      >
+                        {register || recovery ? "Sign in" : "Register"}
+                      </L>
+                      {!recovery && (
+                        <L c="ink" to="/forgot-password">
+                          Forgot password?
+                        </L>
+                      )}
+                    </div>
+                  )
+                )}
               </form>
             )}
           </>
         )}
-        {msg && <p role="status">{msg}</p>}
+        {msg && <p role="alert">{msg}</p>}
         <p>
           <L c="ink" to="/privacy">
             How we use your data
@@ -460,7 +573,12 @@ export function Portal({ path }) {
           Authorization: "Bearer " + session.access_token,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ ...body, serverIndex: index, guild: d?.guild }),
+        body: JSON.stringify({
+          ...body,
+          serverIndex: index,
+          guild: d?.guild,
+          clockIn: !body.action && ["/account", "/hub"].includes(path),
+        }),
       });
       let info = await res.json();
       if (active.current !== session.user.id) return;
@@ -470,10 +588,19 @@ export function Portal({ path }) {
       if (index !== serverIndex) go("/account");
       if (body.action)
         N(
-          body.action === "pitch"
-            ? "Idea sent to Yuki."
-            : "Saved. Discord and the website share this change.",
+          body.action === "comment"
+            ? "Comment awaiting founder review."
+            : body.action === "moderate"
+              ? "Queued for founder approval."
+              : body.action === "clock"
+                ? "Available rewards collected."
+                : ["launch", "finish", "next", "bank"].includes(body.action)
+                  ? ""
+                  : body.action === "pitch"
+                    ? "Idea sent to Yuki."
+                    : "Saved. Discord and the website share this change.",
         );
+      return info;
     } catch (e) {
       N(e.message);
       if (!body.action) D(null);
@@ -522,7 +649,16 @@ export function Portal({ path }) {
     admin = path.startsWith("/admin"),
     dash = path.startsWith("/dashboard"),
     board = path === "/leaderboard";
-  if (!community && !admin && !dash && !board && !path.startsWith("/account"))
+  const game = ["/workshop", "/contracts"].includes(path);
+  if (
+    !game &&
+    !["/hub", "/ideas", "/admin/settings"].includes(path) &&
+    !community &&
+    !admin &&
+    !dash &&
+    !board &&
+    !path.startsWith("/account")
+  )
     return (
       <Page title="Floor not found" label="404">
         <L c="btn" to="/">
@@ -535,6 +671,16 @@ export function Portal({ path }) {
       <Page label="DoubleG" title="Checking your pass…">
         <p>Loading your employee record.</p>
       </Page>
+    );
+  if (game)
+    return (
+      <Game
+        d={d}
+        send={send}
+        busy={busy}
+        msg={msg}
+        work={path === "/workshop"}
+      />
     );
   const signout = (
     <button
@@ -650,7 +796,7 @@ export function Portal({ path }) {
       <b>
         #{x.id} · {x.kind}
       </b>{" "}
-      {x.stage}{" "}
+      {x.stage} <Ticket x={x} send={send} staff={dash} />
       {x.channel && (
         <a
           className="ink"
@@ -681,19 +827,26 @@ export function Portal({ path }) {
         {user && signout}
       </div>
       <h2>
-        {community
-          ? "Pitch an idea"
-          : board
-            ? "Leaderboard"
-            : admin
-              ? "Control centre"
-              : dash
-                ? "Server dashboard"
-                : "Employee pass"}
+        {path === "/hub"
+          ? "Employee hub"
+          : path === "/ideas"
+            ? "Idea tracker"
+            : community
+              ? "Pitch an idea"
+              : board
+                ? "Leaderboard"
+                : admin
+                  ? "Control centre"
+                  : dash
+                    ? "Server dashboard"
+                    : "Employee pass"}
       </h2>
       <div className="tabs">
         {[
           ["/account", "My pass"],
+          ["/hub", "Rewards"],
+          ["/workshop", "Workshop"],
+          ["/ideas", "Ideas"],
           ["/community", "Community"],
           ["/leaderboard", "Rankings"],
           ...(d.support || d.moderator
@@ -707,6 +860,7 @@ export function Portal({ path }) {
             ? [
                 [base + "/bots", "Bot settings"],
                 ["/admin", "AI usage"],
+                ["/admin/settings", "Studio controls"],
                 ["/admin/approvals", "Approvals"],
                 ["/admin/history", "Audit log"],
               ]
@@ -719,7 +873,53 @@ export function Portal({ path }) {
       </div>
       {notes}
       {busy && <p>Syncing with Yuki…</p>}
-      {community ? (
+      {path === "/hub" ? (
+        <Hub a={d.arc} send={send} index={serverIndex} />
+      ) : path === "/ideas" ? (
+        <>
+          <p>
+            Only ideas approved for public discussion appear here. Comments are
+            reviewed before publication.
+          </p>
+          {!d.road?.length && (
+            <L to="/community" c="ink">
+              No published ideas yet. Pitch one ↗
+            </L>
+          )}
+          {d.road?.map((r) => (
+            <article key={r.n}>
+              <small>
+                #{r.n} · {r.stage}
+              </small>
+              <h3>{r.summary}</h3>
+              {d.discussion
+                .filter((c) => c.n === r.n)
+                .map((c) => (
+                  <p key={c.id}>{c.body}</p>
+                ))}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  send({
+                    action: "comment",
+                    id: r.n,
+                    body: new FormData(e.currentTarget).get("body"),
+                  });
+                }}
+              >
+                <input
+                  name="body"
+                  required
+                  minLength={2}
+                  maxLength={200}
+                  placeholder="Suggest a change"
+                />
+                <button className="btn">Submit comment</button>
+              </form>
+            </article>
+          ))}
+        </>
+      ) : community ? (
         <div className="cols">
           <article>{pitch}</article>
           <List
@@ -764,7 +964,9 @@ export function Portal({ path }) {
           Discord role.
         </p>
       ) : admin ? (
-        page === "approvals" ? (
+        page === "settings" ? (
+          <Manage d={d} send={send} key={JSON.stringify(d.config8)} />
+        ) : page === "approvals" ? (
           <List
             title="Awaiting founder decision"
             items={d.approvals}
@@ -903,15 +1105,18 @@ export function Portal({ path }) {
             />
           </>
         ) : page === "moderation" && d.moderator ? (
-          <List
-            title="Recent moderation cases"
-            items={d.cases}
-            render={(x) => (
-              <>
-                #{x.id} · {x.action} · {x.target} · {x.status}
-              </>
-            )}
-          />
+          <>
+            <Request send={send} mod />
+            <List
+              title="Recent moderation cases"
+              items={d.cases}
+              render={(x) => (
+                <>
+                  #{x.id} · {x.action} · {x.target} · {x.status}
+                </>
+              )}
+            />
+          </>
         ) : page === "tickets" ? (
           <List title="Staff queue" items={d.queue} render={ticket} />
         ) : (
@@ -956,6 +1161,25 @@ export function Portal({ path }) {
         )
       ) : (
         <>
+          {d.arc && (
+            <article>
+              <h3>
+                {d.arc.balance} GG · Contractor level{" "}
+                {1 + Math.floor((d.arc.stats.wins || 0) / 5)}
+              </h3>
+              <div className="row">
+                <L c="btn primary" to="/hub">
+                  Open locker
+                </L>
+                <button
+                  className="btn"
+                  onClick={() => send({ action: "clock" })}
+                >
+                  Clock in · Claim GG
+                </button>
+              </div>
+            </article>
+          )}
           <div className="panel pass">
             {d.avatar && <img className="avatar" src={d.avatar} />}
             <h3>
@@ -977,6 +1201,7 @@ export function Portal({ path }) {
                 </>
               )}
             />
+            <Request send={send} />
             <List
               title="My support tickets"
               items={d.tickets}

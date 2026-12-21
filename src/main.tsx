@@ -14,7 +14,53 @@ import {
 import "@fontsource/anton/latin-400.css";
 import "@fontsource-variable/dm-sans/index.css";
 import "./style.css";
-import { Game } from "./Game";
+import { Public } from "./Hub";
+import "./v8.css";
+function themeInit() {
+  try {
+    return localStorage.getItem("ggtheme") || "system";
+  } catch {
+    return "system";
+  }
+}
+function Theme() {
+  const [theme, set] = useState(themeInit);
+  useEffect(() => {
+    const media = matchMedia("(prefers-color-scheme:dark)");
+    const update = () =>
+      (document.documentElement.dataset.theme =
+        theme === "system" ? (media.matches ? "midnight" : "day") : theme);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, [theme]);
+  return (
+    <label className="theme8" title="Appearance">
+      {theme === "day"
+        ? "☀"
+        : theme === "violet"
+          ? "✦"
+          : theme === "system"
+            ? "◐"
+            : "☾"}
+      <select
+        aria-label="Appearance"
+        value={theme}
+        onChange={(e) => {
+          set(e.target.value);
+          try {
+            localStorage.setItem("ggtheme", e.target.value);
+          } catch {}
+        }}
+      >
+        <option value="system">System</option>
+        <option value="day">Daylight</option>
+        <option value="midnight">Midnight</option>
+        <option value="violet">Violet</option>
+      </select>
+    </label>
+  );
+}
 import { Portal, auth } from "./Portal";
 const preview = !import.meta.env.VITE_SUPABASE_URL;
 const invite =
@@ -65,6 +111,12 @@ export const crew = [
 ];
 const news = [
   [
+    "contract-chaos",
+    "Arcade",
+    "Contract Chaos opens its doors",
+    "Roll five reels, dash through shelves and get back to the lift. Try a daily shift or publish a custom challenge you have cleared. GG rewards are separate from Discord chat XP.",
+  ],
+  [
     "first-shift",
     "Game development",
     "The supermarket shift",
@@ -80,7 +132,7 @@ const news = [
     "employee-ranks",
     "Discord",
     "The road to Elevator Legend",
-    "Earn 5–10 XP for eligible chat once a minute. There’s no daily limit. The next level takes more XP each time, and any extra carries over. Level 100 earns Elevator Legend. After that, keep climbing for bragging rights.",
+    "By default, earn 5–10 XP for eligible chat once a minute. There’s no daily limit. The next level takes more XP each time, and any extra carries over. Level 100 earns Elevator Legend. After that, keep climbing for bragging rights.",
   ],
 ];
 function route() {
@@ -160,6 +212,8 @@ function Nav({ path, user }) {
         {[
           ["/", "Home"],
           ["/games", "Games"],
+          ["/contracts", "Arcade"],
+          ["/hub", "Hub"],
           ["/crew", "AI Crew"],
           ["/community", "Community"],
           ["/updates", "Updates"],
@@ -173,6 +227,7 @@ function Nav({ path, user }) {
           </L>
         ))}
       </nav>
+      <Theme />
       <L c="signin" to={user ? "/account" : "/login"}>
         {user ? "My account" : "Sign in"}
         <ArrowUpRight size={19} />
@@ -416,8 +471,14 @@ function Info({ path }) {
         <p>
           Signing in shares your verified account identity with the studio.
           Linking Discord lets us match your member ID, roles, tickets, votes
-          and XP. The website uses your browser storage for sessions, game
-          records and saved contracts.
+          and XP. Public passes are opt-in. They show a random tag, game
+          statistics, badges and cosmetics. The studio saves game progress,
+          credit transactions, workshop and social activity against your Discord
+          ID. The website uses your browser storage for sessions, game records
+          and saved contracts. Verified play stores results and your latest
+          shift on the studio server. Sharing your employee pass publishes your
+          tag, achievements and game statistics. Turning sharing off hides the
+          pass and removes your friend connections.
         </p>
         <p>
           Studio staff can see submissions. Your Discord name may appear on the
@@ -455,8 +516,8 @@ function App() {
       <div key={path}>
         {path === "/" ? (
           <Home />
-        ) : path === "/contracts" ? (
-          <Game />
+        ) : path.startsWith("/u/") ? (
+          <Public tag={path.split("/")[2]} />
         ) : path === "/crew" || path.startsWith("/crew/") ? (
           <Crew who={path.split("/")[2]} />
         ) : (
