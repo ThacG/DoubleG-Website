@@ -29,7 +29,8 @@ function Login({ path, user }) {
     [msg, N] = useState(""),
     [busy, W] = useState(false),
     [seconds, T] = useState(0);
-  const verified = useRef(null);
+  const verified = useRef(null),
+    signupId = useRef(null);
   useEffect(() => {
     if (seconds > 0) {
       const t = setTimeout(() => T(seconds - 1), 1000);
@@ -79,6 +80,7 @@ function Login({ path, user }) {
           recovery,
           address,
           String(f.get("token") || "").trim(),
+          signupId.current,
         );
         if (recovery) S("new");
         else go("/account");
@@ -91,7 +93,7 @@ function Login({ path, user }) {
         );
         S("done");
       } else if (recovery || register) {
-        await requestCode(api, recovery, address, password);
+        signupId.current = await requestCode(api, recovery, address, password);
         E(address);
         T(60);
         S("code");
@@ -154,9 +156,21 @@ function Login({ path, user }) {
                 {stage === "code" ? (
                   <>
                     <p>
-                      If eligible, <strong>{email}</strong> will receive a
-                      six-digit{" "}
-                      {recovery ? "password recovery" : "registration"} code.
+                      {recovery ? (
+                        <>
+                          If <strong>{email}</strong> is registered, check your
+                          inbox for a six-digit recovery code. New here?{" "}
+                          <L c="ink" to="/register">
+                            Register instead
+                          </L>
+                          .
+                        </>
+                      ) : (
+                        <>
+                          Enter the six-digit registration code sent to{" "}
+                          <strong>{email}</strong>.
+                        </>
+                      )}{" "}
                       Check your spam folder too.
                     </p>
                     <label>
@@ -251,7 +265,7 @@ function Login({ path, user }) {
                             true,
                           );
                           T(60);
-                          N("Use the most recent code.");
+                          N("Use the newest code if you receive one.");
                         })
                       }
                     >

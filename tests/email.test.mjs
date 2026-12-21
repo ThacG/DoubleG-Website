@@ -11,15 +11,19 @@ test("registration and recovery preserve leading zeros and never confuse flows",
         return async (args) => {
           calls.push([key, args]);
           return key === "verifyOtp"
-            ? { data: { session: { user: { id: "u" } } } }
-            : {};
+            ? { data: { session: { user: { id: "u", email } } } }
+            : {
+                data: {
+                  user: { id: "u", identities: [{ provider: "email" }] },
+                },
+              };
         };
       },
     },
   );
-  await requestCode(api, false, email, "password");
+  const id = await requestCode(api, false, " USER@example.org ", "password");
   await requestCode(api, false, email, undefined, true);
-  await verifyCode(api, false, email, "012345");
+  await verifyCode(api, false, email, "012345", id);
   await requestCode(api, true, email);
   await verifyCode(api, true, email, "000000");
   assert.deepEqual(calls, [
@@ -60,4 +64,61 @@ test("recovery checks account and confirmation before writing", async () => {
   assert.equal(writes, 0);
   await changePassword(api, "ab", "pass1234", "pass1234");
   assert.equal(writes, 1);
+});
+test("existing confirmed accounts cannot start a second registration", async () => {
+  for (const answer of [
+    { error: { code: "user_already_exists" } },
+    { error: { code: "email_exists" } },
+    { data: { user: { id: "mask", identities: [] } } },
+    { data: { user: { id: "existing", email_confirmed_at: "2026-01-01" } } },
+  ])
+    await assert.rejects(
+      requestCode({ signUp: async () => answer }, false, email, "password"),
+      /sign in/i,
+    );
+});
+test("unknown addresses only attempt recovery and never create a user or reach password update", async () => {
+  for (const answer of [{ data: {} }, { error: { code: "user_not_found" } }]) {
+    let calls = 0;
+    const api = {
+      resetPasswordForEmail: async (e) => {
+        assert.equal(e, email);
+        calls++;
+        return answer;
+      },
+      verifyOtp: async () => ({ data: { session: null } }),
+    };
+    await requestCode(api, true, email);
+    await requestCode(api, true, email, undefined, true);
+    assert.equal(calls, 2);
+    await assert.rejects(
+      verifyCode(api, true, email, "123456"),
+      /Unable to verify/,
+    );
+  }
+});
+test("wrong email or different signup session cannot complete verification", async () => {
+  for (const recovery of [true, false]) {
+    let closed = false;
+    const api = {
+      verifyOtp: async () => ({
+        data: {
+          session: {
+            user: {
+              id: "other",
+              email: recovery ? "other@example.org" : email,
+            },
+          },
+        },
+      }),
+      signOut: async () => {
+        closed = true;
+      },
+    };
+    await assert.rejects(
+      verifyCode(api, recovery, email, "000123", "expected"),
+      /does not match/,
+    );
+    assert.ok(closed);
+  }
 });
