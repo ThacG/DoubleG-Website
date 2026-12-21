@@ -71,7 +71,8 @@ function play(name, channel) {
   )
     return;
   const p = (players[channel] ??= new Audio());
-  const src = "/audio/" + name + ".mp3";
+  const src =
+    "/audio/" + name + ".mp3" + (channel === "voice" ? "?cast=2" : "");
   if (p.getAttribute("src") !== src) p.src = src;
   else if (channel !== "music") p.currentTime = 0;
   p.loop = channel === "music";

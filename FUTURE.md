@@ -1,5 +1,10 @@
 # Website after V5
 
+## Custom crew voices · 22 December 2026
+
+- Replaced all 24 library recordings with the studio's saved voices for Atlas, Nova, Mira, Echo, Sage and Isla. Studio Radio and the game use the same files. Yuki, scripts, music and effects are unchanged.
+- Verified the cast manifest, MP3 decoding, web tests, production build and mobile-width playback. Reload once for the updated player. No server setup or runtime voice API is needed. Collect listening feedback on pronunciation and balance.
+
 ## Delivered in V5 · 22 December 2026
 
 - Seven animated crew mascots, Studio Radio with captions, four clips per character, six music loops and eight cues in public/audio. The existing Yuki voice and six library voices were used. The countdown is synthesised locally. See audio-v5.json for provenance. No runtime ElevenLabs requests or API keys.
@@ -24,5 +29,5 @@
 
 - Add per-topic notifications, blocks, broader historical searches, worker uptime charts and custom date ranges. Add pass deletion and self-serve export with retention rules.
 - Expand the ticket inbox after privacy review. Conversations, full transcripts, staff assignment and destructive actions currently use Discord. Role grants also stay there. Extend guarded per-bot undo to whole-studio snapshots with separate approval.
-- Consider bespoke studio voices for the six library cast members, full character rigs, more dialogue and live multiplayer races. Current races compare daily scores asynchronously.
+- Consider full character rigs, more dialogue and live multiplayer races. Current races compare daily scores asynchronously.
 - Add Roblox verification, in-game entitlements and secure fulfilment only after the game backend exists. GG has no cash or Robux value. No automated release to Roblox is enabled.
