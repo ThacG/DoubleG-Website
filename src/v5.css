@@ -457,3 +457,118 @@ header nav {
       -131px 165px;
   }
 }
+.filmRow {
+  display: flex;
+  align-items: center;
+  gap: 1.3vw;
+  margin: 0 0 1.45vw;
+}
+.hero .filmRow .tag {
+  margin: 0 0 0 0.6vw;
+}
+.trailerButton {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  border: 2px solid #080e19;
+  border-radius: 24px;
+  background: #ffcd40;
+  color: #080e19;
+  padding: 0.43em 0.85em;
+  font-size: clamp(14px, 1.2vw, 22px);
+  font-weight: 950;
+  box-shadow: 3px 3px #080e19;
+  white-space: nowrap;
+}
+.trailerButton time {
+  font-size: 0.8em;
+}
+.trailerButton span {
+  border-radius: 50%;
+  background: #080e19;
+  color: white;
+  display: grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  font-size: 0.85em;
+}
+.trailerButton:hover {
+  transform: rotate(2deg) scale(1.04);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trailerButton span {
+    animation: signal 2s infinite;
+  }
+}
+@keyframes signal {
+  0%,
+  40% {
+    box-shadow: 0 0 0 0 #080e1955;
+  }
+  90%,
+  100% {
+    box-shadow: 0 0 0 9px transparent;
+  }
+}
+dialog.film {
+  margin: auto;
+  width: min(94vw, 950px);
+  padding: 0;
+  background: #0c142a;
+  color: white;
+  border: 1px solid #708ac3;
+  border-radius: 16px;
+  max-height: 95dvh;
+}
+.film::backdrop {
+  background: #020617df;
+}
+.film > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 14px;
+  font-size: 14px;
+}
+.film button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+}
+.film video {
+  display: block;
+  background: black;
+  width: 100%;
+  aspect-ratio: 848/480;
+  max-height: calc(95dvh - 100px);
+}
+.film a {
+  display: block;
+  padding: 10px 14px;
+  font-size: 14px;
+  color: #b5dbff;
+}
+body:has(.film[open]) {
+  overflow: hidden;
+}
+@media (max-width: 740px) {
+  .filmRow {
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .hero .filmRow .tag {
+    font-size: clamp(11px, 3.3vw, 14px);
+    white-space: nowrap;
+  }
+  .trailerButton {
+    font-size: clamp(12px, 3.5vw, 16px);
+    min-height: 42px;
+  }
+}
+@media (max-width: 355px) {
+  .trailerButton time {
+    display: none;
+  }
+}

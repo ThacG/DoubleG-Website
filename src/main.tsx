@@ -121,7 +121,7 @@ export const crew = [
     "Use /new in Discord for private reports. Keep personal details out of public posts.",
   ],
 ];
-import { Mixer, Radio } from "./Sound";
+import { Mixer, Radio, hold } from "./Sound";
 import { Hunt, Lift } from "./Extras";
 import "./v5.css";
 const news = [
@@ -271,6 +271,68 @@ function Nav({ path, user }) {
     </header>
   );
 }
+function Trailer() {
+  const box = React.useRef<HTMLDialogElement>(null);
+  const film = React.useRef<HTMLVideoElement>(null);
+  useEffect(
+    () => () => {
+      hold(false);
+    },
+    [],
+  );
+  return (
+    <>
+      <button
+        className="trailerButton"
+        aria-haspopup="dialog"
+        onClick={() => {
+          box.current.showModal();
+          hold(true);
+          const v = film.current;
+          v.src = "/contract.mp4";
+          v.play().catch(() => {});
+        }}
+      >
+        <span aria-hidden="true">▶</span> Watch trailer <time>0:45</time>
+      </button>
+      <dialog
+        className="film"
+        ref={box}
+        aria-label="You Asked For This! Concept trailer"
+        onClick={(e) => {
+          if (e.target === box.current) box.current.close();
+        }}
+        onClose={() => {
+          const v = film.current;
+          v.pause();
+          v.removeAttribute("src");
+          v.load();
+          hold(false);
+        }}
+      >
+        <div>
+          <strong>You Asked For This! · Concept trailer</strong>
+          <button
+            onClick={() => box.current.close()}
+            aria-label="Close trailer"
+          >
+            <X />
+          </button>
+        </div>
+        <video
+          controls
+          playsInline
+          ref={film}
+          preload="none"
+          aria-label="Game concept trailer"
+        />
+        <a href="/contract.mp4" target="_blank" rel="noopener">
+          Open video separately ↗
+        </a>
+      </dialog>
+    </>
+  );
+}
 function Home() {
   return (
     <>
@@ -287,9 +349,12 @@ function Home() {
         <span className="snow5" aria-hidden="true" />
         <Hunt />
         <div className="copy">
-          <div className="tag">
-            <span />
-            In development
+          <div className="filmRow">
+            <div className="tag">
+              <span />
+              In development
+            </div>
+            <Trailer />
           </div>
           <h1>
             YOU <br />

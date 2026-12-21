@@ -1,5 +1,9 @@
 # Website after V5
 
+## Homepage trailer · 22 December 2026
+
+- Added a 45-second concept trailer beside the development badge. The MP4 loads on demand and pauses site audio while open. Verified the build, 27 tests and MP4 decoding. No configuration needed. Check fullscreen playback on physical phones.
+
 ## Custom crew voices · 22 December 2026
 
 - Replaced all 24 library recordings with the studio's saved voices for Atlas, Nova, Mira, Echo, Sage and Isla. Studio Radio and the game use the same files. Yuki, scripts, music and effects are unchanged.
