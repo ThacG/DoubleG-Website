@@ -122,3 +122,124 @@ test("wrong email or different signup session cannot complete verification", asy
     assert.ok(closed);
   }
 });
+
+import { validate, authIssue } from "../src/authFields.mjs";
+test("registration and reset identify the exact field and recheck both values", () => {
+  for (const mode of ["register", "new"]) {
+    const password = "abc12345";
+    const valid = { email, password, repeat: password };
+    assert.deepEqual(validate(mode, valid), {});
+    assert.match(validate(mode, { ...valid, repeat: "" }).repeat, /again/);
+    assert.match(
+      validate(mode, { ...valid, password: "ABC12345" }).repeat,
+      /match/,
+    );
+    assert.match(
+      validate(mode, { ...valid, repeat: "abc12345 " }).repeat,
+      /match/,
+    );
+    for (const short of ["1234567", "123456💙"]) {
+      const errors = validate(mode, {
+        ...valid,
+        password: short,
+        repeat: short,
+      });
+      assert.match(errors.password, /8 characters/);
+      assert.ok(!errors.repeat);
+    }
+  }
+  assert.deepEqual(validate("login", { email, password: "old" }), {});
+  assert.match(validate("login", { email }).password, /password/);
+});
+test("invalid input never contacts the provider", async () => {
+  const noCalls = new Proxy(
+    {},
+    {
+      get() {
+        throw Error("Unexpected provider call");
+      },
+    },
+  );
+  await assert.rejects(
+    requestCode(noCalls, false, email, "1234567"),
+    /8 characters/,
+  );
+  await assert.rejects(
+    changePassword(noCalls, "u", "short", "short"),
+    /8 characters/,
+  );
+  await assert.rejects(
+    changePassword(noCalls, "u", "12345678", "12345679"),
+    /don’t match/,
+  );
+  for (const address of [
+    "",
+    "a",
+    "a@",
+    "@example.org",
+    "a@example",
+    "a..b@example.org",
+    "a@a..com",
+    "a b@abc.org",
+  ]) {
+    await assert.rejects(requestCode(noCalls, true, address), /email/);
+  }
+  assert.deepEqual(
+    validate("recover", { email: " A+test@sub.example.org " }),
+    {},
+  );
+  for (const token of ["12345678", "12a456", "12345", ""]) {
+    assert.match(validate("code", { token }).token, /6-digit/);
+    await assert.rejects(verifyCode(noCalls, true, email, token), /6-digit/);
+  }
+});
+test("safe messages for service, login and code errors keep raw details private", () => {
+  for (const [err, match, field] of [
+    [{ code: "same_password" }, /different/, "password"],
+    [{ code: "weak_password" }, /stronger/, "password"],
+    [{ code: "invalid_credentials" }, /incorrect/],
+    [{ code: "session_expired" }, /session/],
+    [{ code: "otp_expired" }, /newest/, "token"],
+    [{ code: "email_not_confirmed" }, /Verify/],
+    [{ status: 429 }, /Wait/],
+    [{ code: "request_timeout" }, /timed out/],
+    [{ name: "AuthRetryableFetchError" }, /connection/],
+    [{ status: 502, name: "AuthRetryableFetchError" }, /temporarily/],
+    [{ name: "AuthSessionMissingError" }, /session/],
+    [{ code: "mystery" }, /support/],
+  ]) {
+    const issue = authIssue({ ...err, message: "raw PRIVATE info" }, "new");
+    assert.match(issue.message, match);
+    assert.doesNotMatch(issue.message, /PRIVATE/);
+    assert.equal(issue.field, field);
+  }
+});
+test("verification and update distinguish service failures from invalid codes", async () => {
+  const error = { code: "over_request_rate_limit" };
+  await assert.rejects(
+    verifyCode({ verifyOtp: async () => ({ error }) }, true, email, "123456"),
+    (e) => e === error,
+  );
+  await assert.rejects(
+    changePassword(
+      { getUser: async () => ({ error }) },
+      "u",
+      "12345678",
+      "12345678",
+    ),
+    (e) => e === error,
+  );
+  const same = { code: "same_password" };
+  await assert.rejects(
+    changePassword(
+      {
+        getUser: async () => ({ data: { user: { id: "u" } } }),
+        updateUser: async () => ({ error: same }),
+      },
+      "u",
+      "12345678",
+      "12345678",
+    ),
+    (e) => e === same,
+  );
+});

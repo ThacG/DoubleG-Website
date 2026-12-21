@@ -1,3 +1,15 @@
+import {
+  FormIssue,
+  emailError,
+  passwordError,
+  repeatError,
+  codeError,
+} from "./authFields.mjs";
+
+function check(message, field) {
+  if (message) throw new FormIssue(message, field);
+}
+
 // Token generation, expiry, rate limits and verification belong to Supabase.
 export async function requestCode(
   client,
@@ -7,69 +19,74 @@ export async function requestCode(
   resend = false,
 ) {
   email = email.trim().toLowerCase();
+  check(emailError(email), "email");
+  if (!recovery && !resend) check(passwordError(password), "password");
   // Recovery must never use signInWithOtp, which can create users.
   const { data, error } = recovery
     ? await client.resetPasswordForEmail(email)
     : resend
       ? await client.resend({ type: "signup", email })
       : await client.signUp({ email, password });
-  const duplicate = ["email_exists", "user_already_exists"].includes(
-    error?.code,
-  );
-  if (!recovery && duplicate)
-    throw Error(
+  if (recovery && ["user_not_found", "user_banned"].includes(error?.code))
+    return;
+  if (
+    !recovery &&
+    ["email_exists", "user_already_exists"].includes(error?.code)
+  )
+    throw new FormIssue(
       "This email is already registered. Sign in or use Forgot password.",
+      resend ? undefined : "email",
     );
-  // Keep the same recovery prompt even if the provider reports an unknown user.
-  if (recovery && error?.code === "user_not_found") return;
   if (error) throw error;
-  // An immediate session means the project does not enforce confirmation.
   if (!recovery && data?.session) {
     await client.signOut({ scope: "local" });
-    throw Error(
-      "Email confirmation is disabled. Ask the studio to enable Confirm email in Supabase before registering.",
+    throw new FormIssue(
+      "Email confirmation is unavailable. Contact studio support.",
     );
   }
   if (!recovery && !resend) {
-    // Confirmed duplicates can come back as a synthetic Supabase user.
     if (data?.user?.identities?.length === 0 || data?.user?.email_confirmed_at)
-      throw Error(
+      throw new FormIssue(
         "Unable to register this email. If you already have an account, sign in or use Forgot password.",
+        "email",
       );
-    if (!data?.user?.id) throw Error("Registration failed. Try again.");
+    if (!data?.user?.id) throw new FormIssue("Registration failed. Try again.");
     return data.user.id;
   }
 }
 export async function verifyCode(client, recovery, email, token, signupId) {
   email = email.trim().toLowerCase();
-  if (!/^[0-9]{6}$/.test(token)) throw Error("Enter all six digits.");
+  check(emailError(email), "email");
+  check(codeError(token), "token");
   const { data, error } = await client.verifyOtp({
     email,
     token,
     type: recovery ? "recovery" : "email",
   });
-  if (error || !data?.session?.user?.id)
-    throw Error(
+  if (error) throw error;
+  const user = data?.session?.user;
+  if (!user?.id)
+    throw new FormIssue(
       "Unable to verify this code. Check the newest email or request another code.",
+      "token",
     );
-  const user = data.session.user;
   if (
     user.email?.toLowerCase() !== email ||
     (!recovery && user.id !== signupId)
   ) {
     await client.signOut({ scope: "local" });
-    throw Error("This code does not match your request. Start again.");
+    throw new FormIssue("This code does not match your request. Start again.");
   }
   return user.id;
 }
 export async function changePassword(client, id, password, repeat) {
-  if (!id || password.length < 8 || password !== repeat)
-    throw Error(
-      "Use at least eight characters and make sure both passwords match.",
-    );
+  check(passwordError(password), "password");
+  check(repeatError(password, repeat), "repeat");
+  const changed = "Your session changed. Request a new recovery code.";
+  if (!id) throw new FormIssue(changed);
   const { data, error } = await client.getUser();
-  if (error || data?.user?.id !== id)
-    throw Error("This session changed. Request another recovery code.");
+  if (error) throw error;
+  if (data?.user?.id !== id) throw new FormIssue(changed);
   const result = await client.updateUser({ password });
   if (result.error) throw result.error;
 }

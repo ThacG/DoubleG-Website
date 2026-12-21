@@ -1,9 +1,12 @@
+import { validate, FormIssue, authIssue } from "./authFields.mjs";
+import { InlineForm } from "./InlineForm";
+import "./auth.css";
 import { requestCode, verifyCode, changePassword } from "./emailCode.mjs";
 import { Game } from "./Game";
 import { Hub, Manage, Ticket, Request } from "./Hub";
 import React, { useEffect, useState, useRef } from "react";
 import { createClient } from "@supabase/supabase-js";
-import { ArrowUpRight, RefreshCw } from "lucide-react";
+import { ArrowUpRight, RefreshCw, Eye, EyeOff } from "lucide-react";
 import { crew, Discord, go, L, Page } from "./main";
 import "./portal.css";
 const url = import.meta.env.VITE_SUPABASE_URL,
@@ -11,6 +14,13 @@ const url = import.meta.env.VITE_SUPABASE_URL,
 export const auth =
   url && key
     ? createClient(url, key, {
+        global: {
+          fetch: (input, init) =>
+            fetch(input, {
+              ...init,
+              signal: init?.signal ?? AbortSignal.timeout?.(25000),
+            }),
+        },
         auth: {
           flowType: "pkce",
           detectSessionInUrl: false,
@@ -21,31 +31,154 @@ export const auth =
     : null;
 const back = location.origin + "/account";
 const usd = (n) => "$" + (n / 1e6).toFixed(4);
+function Field({
+  name,
+  label,
+  values,
+  update,
+  blur,
+  error,
+  hint = "",
+  matched = false,
+  autoComplete,
+  busy,
+}) {
+  const [visible, show] = useState(false);
+  const secret = name === "password" || name === "repeat";
+  const token = name === "token";
+  const id = "auth-" + name;
+  return (
+    <div className="auth-field">
+      <label htmlFor={id}>{label}</label>
+      <div className="auth-control">
+        <input
+          id={id}
+          name={name}
+          type={
+            secret && !visible
+              ? "password"
+              : name === "email"
+                ? "email"
+                : "text"
+          }
+          required
+          readOnly={busy}
+          value={values[name]}
+          autoComplete={autoComplete}
+          autoCapitalize="none"
+          spellCheck={false}
+          inputMode={token ? "numeric" : undefined}
+          className={token ? "otp8" : secret ? "password-input" : undefined}
+          placeholder={token ? "000000" : undefined}
+          autoFocus={token}
+          aria-invalid={!!error}
+          aria-describedby={id + "-help"}
+          onChange={(e) => update(name, e.target.value)}
+          onBlur={() => blur(name)}
+        />
+        {secret && (
+          <button
+            type="button"
+            className="auth-eye"
+            aria-label={(visible ? "Hide " : "Show ") + label.toLowerCase()}
+            onClick={() => show(!visible)}
+          >
+            {visible ? <EyeOff size={20} /> : <Eye size={20} />}
+          </button>
+        )}
+      </div>
+      <span
+        id={id + "-help"}
+        aria-live="polite"
+        className={error ? "form-error" : matched ? "auth-match" : "auth-hint"}
+      >
+        {error || (matched ? "Passwords match." : hint)}
+      </span>
+    </div>
+  );
+}
+const initial = { email: "", password: "", repeat: "", token: "" };
 function Login({ path, user }) {
   const register = path === "/register",
     recovery = path === "/forgot-password" || path === "/reset-password";
-  const [email, E] = useState(""),
-    [stage, S] = useState("start"),
-    [msg, N] = useState(""),
+  const [stage, S] = useState("start"),
     [busy, W] = useState(false),
     [seconds, T] = useState(0);
+  const [values, setValues] = useState(initial),
+    [seen, touch] = useState({}),
+    [problem, report] = useState(null),
+    [notice, notify] = useState("");
   const verified = useRef(null),
-    signupId = useRef(null);
+    signupId = useRef(null),
+    form = useRef<HTMLFormElement>(null);
+  const mode =
+    stage !== "start"
+      ? stage
+      : register
+        ? "register"
+        : recovery
+          ? "recover"
+          : "login";
+  const errors = validate(mode, values);
+  const email = values.email;
+  const api = auth?.auth;
+  const link = user && stage === "start" && !recovery;
   useEffect(() => {
     if (seconds > 0) {
       const t = setTimeout(() => T(seconds - 1), 1000);
       return () => clearTimeout(t);
     }
   }, [seconds]);
-  const api = auth?.auth;
-  async function run(fn) {
+  function advance(next, address = email) {
+    S(next);
+    setValues({ ...initial, email: address });
+    touch({});
+    report(null);
+    notify("");
+  }
+  function update(name, value) {
+    setValues((v) => ({
+      ...v,
+      [name]: name === "token" ? value.replace(/\s/g, "") : value,
+    }));
+    report(null);
+    notify("");
+  }
+  function field(name, label, autoComplete, hint = "") {
+    const live =
+      (name === "repeat" && values.repeat) ||
+      (name === "password" && mode !== "login" && values.password);
+    const error =
+      problem?.field === name
+        ? problem.message
+        : seen[name] || live
+          ? errors[name]
+          : undefined;
+    return (
+      <Field
+        {...{ name, label, autoComplete, values, update, busy, error, hint }}
+        blur={(key) => touch((old) => ({ ...old, [key]: true }))}
+        matched={name === "repeat" && !errors.repeat && !errors.password}
+      />
+    );
+  }
+  function focus(key) {
+    const target = form.current?.elements.namedItem(key);
+    if (target instanceof HTMLElement) target.focus();
+  }
+  async function run(fn, action = mode) {
     if (busy || !api) return;
     W(true);
-    N("");
+    report(null);
+    notify("");
     try {
       await fn();
     } catch (err) {
-      N(err.message || "Please try again.");
+      const issue = authIssue(err, action);
+      if (issue.field && !form.current?.elements.namedItem(issue.field))
+        report(new FormIssue(issue.message));
+      else report(issue);
+      if (issue.field) focus(issue.field);
     } finally {
       W(false);
     }
@@ -57,66 +190,87 @@ function Login({ path, user }) {
         localStorage.removeItem("doubleg-storage-test");
         sessionStorage.setItem("doubleg-discord-start", String(Date.now()));
       } catch {
-        throw Error(
+        throw new FormIssue(
           "Allow site storage in this browser to sign in with Discord.",
         );
       }
-      const opts = { provider: "discord", options: { redirectTo: back } };
-      const { error } = await (user
-        ? api.linkIdentity(opts)
-        : api.signInWithOAuth(opts));
-      if (error) throw error;
-    });
+      try {
+        const opts = { provider: "discord", options: { redirectTo: back } };
+        const { error } = await (user
+          ? api.linkIdentity(opts)
+          : api.signInWithOAuth(opts));
+        if (error) throw error;
+      } catch (err) {
+        try {
+          sessionStorage.removeItem("doubleg-discord-start");
+        } catch {}
+        throw err;
+      }
+    }, "discord");
   }
   function submit(e) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget),
-      password = String(f.get("password") || ""),
-      address = email.trim();
+    if (busy) return;
+    // Read the actual fields too, including autofill from password managers.
+    const current = {
+      ...values,
+      ...Object.fromEntries(new FormData(e.currentTarget)),
+    };
+    const { password, repeat, token } = current;
+    const address = current.email.trim().toLowerCase();
+    setValues(current);
+    const invalid = validate(mode, current);
+    const first = Object.keys(invalid)[0];
+    if (first) {
+      report(null);
+      touch(invalid);
+      focus(first);
+      return;
+    }
     run(async () => {
       if (stage === "code") {
         verified.current = await verifyCode(
           api,
           recovery,
           address,
-          String(f.get("token") || "").trim(),
+          token,
           signupId.current,
         );
-        if (recovery) S("new");
+        if (recovery) advance("new");
         else go("/account");
       } else if (stage === "new") {
-        await changePassword(
-          api,
-          verified.current,
-          password,
-          String(f.get("repeat")),
-        );
-        S("done");
+        await changePassword(api, verified.current, password, repeat);
+        verified.current = null;
+        advance("done");
       } else if (recovery || register) {
         signupId.current = await requestCode(api, recovery, address, password);
-        E(address);
         T(60);
-        S("code");
+        advance("code", address);
       } else {
-        const { error } = await api.signInWithPassword({
+        const { error, data } = await api.signInWithPassword({
           email: address,
           password,
         });
         if (error) throw error;
+        if (!data?.session)
+          throw new FormIssue("Sign-in did not finish. Please try again.");
         go("/account");
       }
     });
   }
-  const link = user && stage === "start" && !recovery;
   return (
     <main className="login">
       <section className="panel">
         <small>DoubleG Studio</small>
-        {history.state?.authNotice && (
-          <p role="alert" className="notice">
-            {history.state.authNotice}
-          </p>
-        )}
+        {stage === "start" &&
+          !busy &&
+          !problem &&
+          !email &&
+          history.state?.authNotice && (
+            <p role="alert" className="notice">
+              {history.state.authNotice}
+            </p>
+          )}
         <h2>
           {stage === "code"
             ? "Check your email"
@@ -152,7 +306,13 @@ function Login({ path, user }) {
               </button>
             )}
             {!link && (
-              <form key={stage} onSubmit={submit}>
+              <form
+                noValidate
+                ref={form}
+                key={stage}
+                onSubmit={submit}
+                aria-busy={busy}
+              >
                 {stage === "code" ? (
                   <>
                     <p>
@@ -173,67 +333,32 @@ function Login({ path, user }) {
                       )}{" "}
                       Check your spam folder too.
                     </p>
-                    <label>
-                      Verification code
-                      <input
-                        className="otp8"
-                        name="token"
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        required
-                        pattern="[0-9]{6}"
-                        maxLength={6}
-                        placeholder="000000"
-                        autoFocus
-                      />
-                    </label>
+                    {field("token", "Verification code", "one-time-code")}
                   </>
                 ) : (
                   <>
-                    {stage === "start" && (
-                      <label>
-                        Email
-                        <input
-                          name="email"
-                          type="email"
-                          autoComplete="email"
-                          value={email}
-                          required
-                          onChange={(e) => E(e.target.value)}
-                        />
-                      </label>
-                    )}
-                    {(!recovery || stage === "new") && (
-                      <label>
-                        {stage === "new" ? "New password" : "Password"}
-                        <input
-                          name="password"
-                          type="password"
-                          required
-                          minLength={8}
-                          autoComplete={
-                            register || recovery
-                              ? "new-password"
-                              : "current-password"
-                          }
-                        />
-                      </label>
-                    )}
-                    {stage === "new" && (
-                      <label>
-                        Confirm new password
-                        <input
-                          name="repeat"
-                          type="password"
-                          required
-                          minLength={8}
-                          autoComplete="new-password"
-                        />
-                      </label>
-                    )}
+                    {stage === "start" && field("email", "Email", "email")}
+                    {(!recovery || stage === "new") &&
+                      field(
+                        "password",
+                        stage === "new" ? "New password" : "Password",
+                        mode === "login" ? "current-password" : "new-password",
+                        mode === "login" ? "" : "Use at least 8 characters.",
+                      )}
+                    {(register || stage === "new") &&
+                      field(
+                        "repeat",
+                        register ? "Confirm password" : "Confirm new password",
+                        "new-password",
+                      )}
                   </>
                 )}
+                {problem && !problem.field && (
+                  <div role="alert" className="form-error auth-error">
+                    {problem.message}
+                  </div>
+                )}
+                {notice && <div role="status">{notice}</div>}
                 <button disabled={busy} className="btn primary">
                   {busy
                     ? "Please wait…"
@@ -249,6 +374,19 @@ function Login({ path, user }) {
                             ? "Send recovery code"
                             : "Sign in with email"}
                 </button>
+                {stage === "new" && (
+                  <button
+                    className="ink"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      verified.current = null;
+                      advance("start");
+                    }}
+                  >
+                    Start recovery again
+                  </button>
+                )}
                 {stage === "code" ? (
                   <div className="row">
                     <button
@@ -265,8 +403,10 @@ function Login({ path, user }) {
                             true,
                           );
                           T(60);
-                          N("Use the newest code if you receive one.");
-                        })
+                          update("token", "");
+                          touch({});
+                          notify("Use the newest code if you receive one.");
+                        }, "resend")
                       }
                     >
                       Resend code {seconds > 0 ? "(" + seconds + "s)" : ""}
@@ -276,8 +416,7 @@ function Login({ path, user }) {
                       type="button"
                       disabled={busy}
                       onClick={() => {
-                        N("");
-                        S("start");
+                        advance("start");
                       }}
                     >
                       Change email
@@ -304,7 +443,11 @@ function Login({ path, user }) {
             )}
           </>
         )}
-        {msg && <p role="alert">{msg}</p>}
+        {link && problem && (
+          <p role="alert" className="form-error">
+            {problem.message}
+          </p>
+        )}
         <p>
           <L c="ink" to="/privacy">
             How we use your data
@@ -434,7 +577,7 @@ function SettingsPanel({ data: d, send, bot }) {
       </h3>
       <p>{crew.find((c) => c[0] === bot)[2]}</p>
       {keys.map((key) => (
-        <form
+        <InlineForm
           key={key}
           className="entry"
           onSubmit={(e) => {
@@ -473,12 +616,14 @@ function SettingsPanel({ data: d, send, bot }) {
                 type="number"
                 required
                 name="setting"
+                min={{ limit: 1, cooldown: 15, idle: 12 }[key]}
+                max={{ limit: 5, cooldown: 3600, idle: 720 }[key]}
                 defaultValue={d.settings[key]}
               />
             )}
           </label>
           <button className="btn">Save</button>
-        </form>
+        </InlineForm>
       ))}
       {bot !== "Isla" && (
         <>
@@ -511,6 +656,12 @@ function SettingsPanel({ data: d, send, bot }) {
   );
 }
 export function Portal({ path }) {
+  const isAuthPage = [
+    "/register",
+    "/login",
+    "/forgot-password",
+    "/reset-password",
+  ].includes(path);
   let [user, U] = useState<any>(null),
     [d, D] = useState<any>(null),
     [msg, N] = useState(""),
@@ -580,9 +731,10 @@ export function Portal({ path }) {
       let {
         data: { session },
       } = await auth.auth.getSession();
-      if (!session) throw Error("Sign in to continue.");
+      if (!session) throw new FormIssue("Sign in again to continue.");
       let res = await fetch("/.netlify/functions/studio", {
         method: "POST",
+        signal: AbortSignal.timeout?.(22000),
         headers: {
           Authorization: "Bearer " + session.access_token,
           "Content-Type": "application/json",
@@ -594,10 +746,28 @@ export function Portal({ path }) {
           clockIn: !body.action && ["/account", "/hub"].includes(path),
         }),
       });
-      let info = await res.json();
+      const info = await res.json().catch(() => null);
       if (active.current !== session.user.id) return;
-      if (info.servers) setServers(info.servers);
-      if (!res.ok) throw Error(info.error);
+      if (Array.isArray(info?.servers)) setServers(info.servers);
+      if (res.status === 401)
+        throw new FormIssue("Your session expired. Sign in again.");
+      if (res.status === 429)
+        throw new FormIssue("Too many requests. Wait a minute and try again.");
+      if (
+        !info ||
+        typeof info !== "object" ||
+        Array.isArray(info) ||
+        res.status >= 500
+      )
+        throw new FormIssue(
+          "The studio didn’t respond as expected. Refresh before retrying a change.",
+        );
+      if (!res.ok)
+        throw new FormIssue(
+          typeof info.error === "string" && info.error.length <= 240
+            ? info.error
+            : "The studio couldn’t complete your request. Check the details and try again.",
+        );
       D(info);
       if (index !== serverIndex) go("/account");
       if (body.action)
@@ -616,7 +786,13 @@ export function Portal({ path }) {
         );
       return info;
     } catch (e) {
-      N(e.message);
+      N(
+        e instanceof FormIssue
+          ? e.message
+          : e?.name === "TimeoutError"
+            ? "The studio took too long to respond. Refresh before retrying."
+            : "Couldn’t reach the studio. Check your connection and refresh before retrying.",
+      );
       if (!body.action) D(null);
     } finally {
       W(false);
@@ -635,6 +811,7 @@ export function Portal({ path }) {
     } = auth.auth.onAuthStateChange((event, s) => {
       active.current = s?.user.id;
       U(s?.user);
+      if (isAuthPage) return;
       if (s && prev !== s.user.id) {
         D(null);
         H(true);
@@ -653,12 +830,7 @@ export function Portal({ path }) {
       subscription.unsubscribe();
     };
   }, []);
-  if (
-    ["/register", "/login", "/forgot-password", "/reset-password"].includes(
-      path,
-    )
-  )
-    return <Login path={path} user={user} />;
+  if (isAuthPage) return <Login path={path} user={user} />;
   let community = path === "/community",
     admin = path.startsWith("/admin"),
     dash = path.startsWith("/dashboard"),
@@ -700,8 +872,13 @@ export function Portal({ path }) {
     <button
       className="ink"
       onClick={async () => {
-        await auth?.auth.signOut();
-        go("/");
+        try {
+          const result = await auth?.auth.signOut();
+          if (result?.error) throw result.error;
+          go("/");
+        } catch {
+          N("Couldn’t sign out. Check your connection and try again.");
+        }
       }}
     >
       Sign out
@@ -719,7 +896,7 @@ export function Portal({ path }) {
         Leave out links and personal details.
       </p>
       {user && d ? (
-        <form
+        <InlineForm
           onSubmit={(e) => {
             e.preventDefault();
             let f = new FormData(e.currentTarget);
@@ -753,7 +930,7 @@ export function Portal({ path }) {
           <button disabled={busy} className="btn primary">
             Send to Yuki
           </button>
-        </form>
+        </InlineForm>
       ) : (
         <div className="row">
           <L c="btn primary" to="/login">
@@ -911,7 +1088,7 @@ export function Portal({ path }) {
                 .map((c) => (
                   <p key={c.id}>{c.body}</p>
                 ))}
-              <form
+              <InlineForm
                 onSubmit={(e) => {
                   e.preventDefault();
                   send({
@@ -929,7 +1106,7 @@ export function Portal({ path }) {
                   placeholder="Suggest a change"
                 />
                 <button className="btn">Submit comment</button>
-              </form>
+              </InlineForm>
             </article>
           ))}
         </>

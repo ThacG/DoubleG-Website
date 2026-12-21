@@ -1,0 +1,80 @@
+.auth-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.auth-control {
+  position: relative;
+  min-width: 0;
+}
+.auth-control .password-input {
+  padding-right: 48px;
+}
+.auth-control .auth-eye {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  cursor: pointer;
+  background: transparent;
+  color: inherit;
+  border: none;
+  border-radius: 6px;
+}
+.auth-control :focus-visible {
+  outline: 3px solid #2275eb;
+  outline-offset: 2px;
+}
+.auth-field span:empty {
+  display: none;
+}
+.auth-field input[aria-invalid="true"] {
+  border: 2px solid var(--error-color, #b21b37);
+}
+.auth-field span,
+.form-error {
+  font-size: 0.9rem;
+  line-height: 1.4;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.form-error {
+  color: var(--error-color, #ac1632);
+  grid-column: 1/-1;
+}
+.auth-match {
+  color: var(--match-color, #096740);
+}
+.auth-hint {
+  opacity: 0.82;
+}
+.auth-error {
+  border-left: 3px solid currentColor;
+  padding: 6px 10px;
+}
+:is([data-theme="midnight"], [data-theme="violet"]) {
+  --error-color: #ffa8b6;
+  --match-color: #75e9bd;
+}
+.login .row {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.login .ink {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+}
+.login button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.login .btn {
+  max-width: 100%;
+  white-space: normal;
+}

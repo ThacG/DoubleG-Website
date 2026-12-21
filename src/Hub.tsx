@@ -1,3 +1,4 @@
+import { InlineForm } from "./InlineForm";
 import React, { useState, useEffect } from "react";
 import { L, crew } from "./main";
 import { names } from "./Game";
@@ -326,7 +327,7 @@ export function Hub({ a, send, index }) {
             Enable sharing in Locker. Exchange employee tags and accept each
             other’s requests. Challenge a friend with any published build.
           </p>
-          <form
+          <InlineForm
             onSubmit={(e) => {
               e.preventDefault();
               send({
@@ -342,7 +343,7 @@ export function Hub({ a, send, index }) {
               placeholder="Employee tag"
             />
             <button className="btn">Send request</button>
-          </form>
+          </InlineForm>
           {a.friends.map(([tag, direction, ok, code]) =>
             direction === "outgoing" && ok ? null : (
               <div className="entry" key={tag}>
@@ -426,11 +427,11 @@ export function Ticket({ x, send, staff }) {
           ]
         : ["close"];
   return (
-    <form
-      onSubmit={(e) => {
+    <InlineForm
+      onSubmit={async (e) => {
         e.preventDefault();
         if (confirm(kind + " ticket #" + x.id + "?")) {
-          send({ action: "ticket", id: x.id, kind, body });
+          if (!(await send({ action: "ticket", id: x.id, kind, body }))) return;
           K("");
           B("");
         }
@@ -471,7 +472,7 @@ export function Ticket({ x, send, staff }) {
         </select>
       )}
       {kind && <button className="btn">Apply</button>}
-    </form>
+    </InlineForm>
   );
 }
 export function Request({ send, mod = false }) {
@@ -483,7 +484,7 @@ export function Request({ send, mod = false }) {
           ? "Requires founder approval. Timeouts last five minutes."
           : "Continue in Discord after opening. Omit passwords and payment details."}
       </p>
-      <form
+      <InlineForm
         onSubmit={(e) => {
           e.preventDefault();
           if (confirm("Submit this request?"))
@@ -517,7 +518,7 @@ export function Request({ send, mod = false }) {
           placeholder="What happened?"
         />
         <button className="btn primary">Submit</button>
-      </form>
+      </InlineForm>
     </article>
   );
 }
