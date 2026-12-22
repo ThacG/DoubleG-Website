@@ -1,3 +1,4 @@
+import {Picker} from "./Picker"
 import React, { useState, useEffect, useRef } from "react";
 import { call, download } from "./api11";
 import { L } from "./main";
@@ -10,11 +11,11 @@ function Role({ role = "atlas" }) {
   return (
     <label>
       Worker
-      <select name="role" defaultValue={role}>
+      <Picker name="role" defaultValue={role}>
         {roles.map((r) => (
           <option key={r}>{r}</option>
         ))}
-      </select>
+      </Picker>
     </label>
   );
 }
@@ -337,16 +338,16 @@ export default function Operations({ d, index, path, send }) {
                       </label>
                       <label>
                         Priority
-                        <select name="priority">
+                        <Picker name="priority">
                           <option value="2">Normal</option>
                           <option value="3">Urgent</option>
                           <option value="1">Low</option>
-                        </select>
+                        </Picker>
                       </label>
                     </Form>
                   </details>
                   {search}
-                  <select
+                  <Picker
                     aria-label="Filter status"
                     onChange={(e) => F(e.target.value)}
                     value={filter}
@@ -363,7 +364,7 @@ export default function Operations({ d, index, path, send }) {
                     ].map((s) => (
                       <option key={s}>{s}</option>
                     ))}
-                  </select>
+                  </Picker>
                   {jobs
                     .filter((j) => find(j) && (!filter || filter === j.state))
                     .map((j) => {
@@ -590,23 +591,23 @@ export default function Operations({ d, index, path, send }) {
                     >
                       <label>
                         Reward
-                        <select name="badge">
+                        <Picker name="badge">
                           {Object.entries(d.arc?.roles || {}).map(([k, n]) => (
                             <option key={k} value={k}>
                               {String(n)}
                             </option>
                           ))}
-                        </select>
+                        </Picker>
                       </label>
                       <label>
                         Existing role
-                        <select name="id">
+                        <Picker name="id">
                           {d.roles8.map(([id, n]) => (
                             <option value={id} key={id}>
                               {n}
                             </option>
                           ))}
-                        </select>
+                        </Picker>
                       </label>
                     </Form>
                   </details>
@@ -634,21 +635,21 @@ export default function Operations({ d, index, path, send }) {
                     ))}
                     <label>
                       Case history access
-                      <select name="desk11" defaultValue={a.settings.desk11}>
+                      <Picker name="desk11" defaultValue={a.settings.desk11}>
                         <option value="founder">Founders</option>
                         <option value="staff">
                           Include moderators for moderation cases
                         </option>
-                      </select>
+                      </Picker>
                     </label>
                     <label>
                       Additional log counters
-                      <select name="log11" defaultValue={a.settings.log11}>
+                      <Picker name="log11" defaultValue={a.settings.log11}>
                         <option value="">Off</option>
                         <option value="mod">Moderation</option>
                         <option value="support">Support</option>
                         <option value="both">Both</option>
-                      </select>
+                      </Picker>
                     </label>
                   </Form>
                 </>
@@ -739,7 +740,7 @@ export default function Operations({ d, index, path, send }) {
                     </label>
                     <label>
                       Objective
-                      <select name="kind">
+                      <Picker name="kind">
                         <option value="clear">Team clears</option>
                         <option value="solo">Personal clears</option>
                         <option value="chat">Eligible Discord messages</option>
@@ -755,7 +756,7 @@ export default function Operations({ d, index, path, send }) {
                         <option value="poll">
                           Team votes on active proposals
                         </option>
-                      </select>
+                      </Picker>
                     </label>
                     {["start", "end"].map((k) => (
                       <label key={k}>

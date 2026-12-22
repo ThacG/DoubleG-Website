@@ -1,3 +1,4 @@
+import {Picker} from "./Picker"
 import React, { useState, useEffect } from "react";
 import { crew, L } from "./main";
 import {
@@ -150,13 +151,13 @@ function BotForm({ bot, d, send, busy }) {
       return (
         <label key={k}>
           {titles[k]}
-          <select value={val} onChange={update}>
+          <Picker value={val} onChange={update}>
             {choices.map((t) => (
               <option key={t} value={t}>
                 {t === "auto" ? "Automatic" : t === "!" ? "! only" : t}
               </option>
             ))}
-          </select>
+          </Picker>
         </label>
       );
     if (k === "activity")
@@ -304,13 +305,13 @@ function BotForm({ bot, d, send, busy }) {
             {["ai", "model", "effort", "quota", "limitAI"].map(field)}
             <label>
               Usage
-              <select value={period} onChange={(e) => P(+e.target.value)}>
+              <Picker value={period} onChange={(e) => P(+e.target.value)}>
                 {[1, 7, 30].map((n) => (
                   <option key={n} value={n}>
                     {n === 1 ? "Today" : n + " days"} · UTC
                   </option>
                 ))}
-              </select>
+              </Picker>
             </label>
             <div
               className="bars5"
@@ -402,7 +403,7 @@ function BotForm({ bot, d, send, busy }) {
           </p>
           <label>
             Who can edit
-            <select value={access} onChange={(e) => A(e.target.value)}>
+            <Picker value={access} onChange={(e) => A(e.target.value)}>
               <option value="off">Founders only</option>
               {["mod", "support"].map((k) => (
                 <option key={k} disabled={!d.links[k]} value={k}>
@@ -410,7 +411,7 @@ function BotForm({ bot, d, send, busy }) {
                     k + " (unbound)"}
                 </option>
               ))}
-            </select>
+            </Picker>
           </label>
           <button
             className="btn"
@@ -441,11 +442,11 @@ export function Dashboard({ d, busy, send }) {
     <div className="console9">
       <label className="botPicker">
         Choose a bot
-        <select value={chosen[0]} onChange={(e) => S(e.target.value)}>
+        <Picker value={chosen[0]} onChange={(e) => S(e.target.value)}>
           {all.map(([name]) => (
             <option key={name}>{name}</option>
           ))}
-        </select>
+        </Picker>
       </label>
       <div className="rail9">
         <strong>Bot settings</strong>
@@ -675,11 +676,11 @@ export function Playtest({ d, send, busy }) {
           <>
             <label>
               Device
-              <select value={device} onChange={(e) => D(e.target.value)}>
+              <Picker value={device} onChange={(e) => D(e.target.value)}>
                 {["Android", "iOS", "PC", "Console"].map((k) => (
                   <option key={k}>{k}</option>
                 ))}
-              </select>
+              </Picker>
             </label>
             <label>
               What would you like to test?
@@ -796,14 +797,14 @@ export function PublicRoad() {
           </label>
           <label>
             Stage
-            <select value={stage} onChange={(e) => S(e.target.value)}>
+            <Picker value={stage} onChange={(e) => S(e.target.value)}>
               <option value="">All stages</option>
               {Array.from(new Set(items.map((x) => x.stage))).map(
                 (s: string) => (
                   <option key={s}>{s}</option>
                 ),
               )}
-            </select>
+            </Picker>
           </label>
           {items
             .filter(

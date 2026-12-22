@@ -37,12 +37,11 @@ export const lines = {
 const levels = { music: 24, voice: 88, effect: 55 };
 let enabled = false,
   track = "",
-  suspended = false,
-  unlocked = false;
+  suspended = false;
 const players: Record<string, HTMLAudioElement> = {};
 try {
   const s = JSON.parse(localStorage.getItem("sound5") || "{}");
-  enabled = s.enabled === true;
+  enabled = s.enabled !== false;
   for (const key in levels)
     if (Number.isFinite(s[key]) && s[key] >= 0 && s[key] <= 100)
       levels[key] = s[key];
@@ -56,7 +55,7 @@ function update() {
     if (!enabled || suspended || document.hidden || !levels[key])
       players[key].pause();
   }
-  if (enabled && unlocked && track && (!players.music || players.music.paused))
+  if (enabled && track && (!players.music || players.music.paused))
     play(track, "music");
   dispatchEvent(new Event("mixer"));
 }
@@ -92,13 +91,12 @@ export function music(n: string) {
     players.music?.pause();
     return;
   }
-  if (unlocked) play(n, "music");
+  play(n, "music");
 }
 export const fx = (n) => play(n, "effect");
 export const speak = (n) => play(n, "voice");
 export const active = () => enabled;
 export function toggleSound() {
-  unlocked = true;
   enabled = !enabled;
   update();
 }
@@ -114,23 +112,27 @@ export function Mixer({ path }) {
       render((n) => n + 1);
     }
     function allow() {
-      if (!unlocked) {
-        unlocked = true;
-        update();
-      }
+      if (enabled && track && (!players.music || players.music.paused))
+        play(track, "music");
     }
+    const gestures = [
+      "pointerdown",
+      "pointerup",
+      "click",
+      "keydown",
+      "touchend",
+      "pageshow",
+    ];
     function close(e) {
       if (!box.current?.contains(e.target)) box.current.open = false;
     }
     addEventListener("mixer", refresh);
-    addEventListener("pointerdown", allow);
-    addEventListener("keydown", allow);
+    gestures.forEach((k) => window.addEventListener(k, allow, true));
     addEventListener("pointerdown", close);
     document.addEventListener("visibilitychange", update);
     return () => {
       removeEventListener("mixer", refresh);
-      removeEventListener("pointerdown", allow);
-      removeEventListener("keydown", allow);
+      gestures.forEach((k) => window.removeEventListener(k, allow, true));
       removeEventListener("pointerdown", close);
       document.removeEventListener("visibilitychange", update);
     };
@@ -143,11 +145,14 @@ export function Mixer({ path }) {
         ? "homepage"
         : path.startsWith("/crew")
           ? "crew"
-          : ["/contracts", "/workshop"].includes(path)
+          : ["/contracts", "/workshop", "/lab"].includes(path)
             ? "elevator"
-            : ["/dashboard", "/hub", "/status"].includes(path)
+            : ["/hub", "/status"].includes(path) ||
+                path.startsWith("/admin") ||
+                path.startsWith("/account") ||
+                path.startsWith("/dashboard")
               ? "dashboard"
-              : "",
+              : "homepage",
     );
   }, [path]);
   return (

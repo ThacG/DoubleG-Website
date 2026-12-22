@@ -51,7 +51,9 @@ export function InlineForm({
           else if (!el.validity.valid) message = el.validationMessage;
           if (message) {
             setIssue(message);
-            el.focus();
+            if (el instanceof HTMLSelectElement)
+              (el.previousElementSibling as HTMLElement)?.focus();
+            else el.focus();
             return;
           }
         }

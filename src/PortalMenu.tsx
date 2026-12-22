@@ -89,11 +89,12 @@ export function PortalMenu({ d, path, staff, canEdit, base }) {
   const section = groups.find((g) => g.links.some(([p]) => p === current));
   const label = section?.links.find(([p]) => p === current)?.[1];
   const [expanded, set] = useState(section?.name);
-  const menu = useRef<HTMLDetailsElement>(null);
+  const [open, toggle] = useState(false);
+  const menu = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = menu.current;
     const close = (e) => {
-      if (!el.contains(e.target)) el.open = false;
+      if (!el.contains(e.target)) toggle(false);
     };
     document.addEventListener("pointerdown", close);
     document.addEventListener("focusin", close);
@@ -103,17 +104,26 @@ export function PortalMenu({ d, path, staff, canEdit, base }) {
     };
   }, []);
   return (
-    <details
+    <div
+      data-open={open}
       ref={menu}
       className="portalMenu"
       onKeyDown={(e) => {
         if (e.key === "Escape") {
-          menu.current.open = false;
-          menu.current.querySelector("summary").focus();
+          toggle(false);
+          menu.current.querySelector("button").focus();
         }
       }}
     >
-      <summary onClick={() => set(section?.name)}>
+      <button
+        className="accountTrigger"
+        aria-expanded={open}
+        onClick={() => {
+          set(section?.name);
+          search("");
+          toggle(!open);
+        }}
+      >
         <span>{section?.name || "Navigation"}</span>
         {label && (
           <>
@@ -123,12 +133,12 @@ export function PortalMenu({ d, path, staff, canEdit, base }) {
         )}
         {unread > 0 && <b aria-label={unread + " unread messages"}>{unread}</b>}
         <ChevronDown size={18} />
-      </summary>
+      </button>
       <div
         role="navigation"
         aria-label="Studio navigation"
         onClick={(e) => {
-          if ((e.target as Element).closest("a")) menu.current.open = false;
+          if ((e.target as Element).closest("a")) toggle(false);
         }}
       >
         <input
@@ -141,41 +151,47 @@ export function PortalMenu({ d, path, staff, canEdit, base }) {
         {groups.map(({ name, Icon, links }) => (
           <section key={name}>
             <button
-              aria-expanded={expanded === name}
-              onClick={() => set(expanded === name ? "" : name)}
+              aria-expanded={!!q || expanded === name}
+              onClick={() => {
+                search("");
+                set(q ? name : expanded === name ? "" : name);
+              }}
             >
               <Icon size={18} />
               {name}
               {name === "Account" && unread > 0 && <b>{unread}</b>}
               <ChevronDown size={16} />
             </button>
-            {(q || expanded === name) &&
-              links
-                .filter(([to, t]) =>
-                  (
-                    name +
-                    " " +
-                    t +
-                    (t === "Bot settings"
-                      ? " xp welcome moderation limits farewell"
-                      : "")
+            <div className={"fold6 " + (q || expanded === name ? "show6" : "")}>
+              <div>
+                {links
+                  .filter(([to, t]) =>
+                    (
+                      name +
+                      " " +
+                      t +
+                      (t === "Bot settings"
+                        ? " xp welcome moderation limits farewell"
+                        : "")
+                    )
+                      .toLowerCase()
+                      .includes(q.toLowerCase()),
                   )
-                    .toLowerCase()
-                    .includes(q.toLowerCase()),
-                )
-                .map(([to, text]) => (
-                  <L
-                    key={to}
-                    to={to}
-                    aria-current={current === to ? "page" : undefined}
-                  >
-                    <span>{text}</span>
-                    {current === to && <Check size={16} />}
-                  </L>
-                ))}
+                  .map(([to, text]) => (
+                    <L
+                      key={to}
+                      to={to}
+                      aria-current={current === to ? "page" : undefined}
+                    >
+                      <span>{text}</span>
+                      {current === to && <Check size={16} />}
+                    </L>
+                  ))}
+              </div>
+            </div>
           </section>
         ))}
       </div>
-    </details>
+    </div>
   );
 }

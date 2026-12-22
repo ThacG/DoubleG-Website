@@ -1,3 +1,4 @@
+import {Picker} from "./Picker"
 import React, { useState as state, useEffect, useRef } from "react";
 import { L } from "./main";
 import { Dice5, ArrowRight, DoorOpen, Share2, Bookmark } from "lucide-react";
@@ -263,7 +264,7 @@ export default function Lab({ d, index, msg }) {
                     <div className="slot6" key={i}>
                       <label>
                         0{i + 1}　{s}
-                        <select
+                        <Picker
                           value={code[i]}
                           onChange={(e) =>
                             change(
@@ -278,7 +279,7 @@ export default function Lab({ d, index, msg }) {
                               {v}
                             </option>
                           ))}
-                        </select>
+                        </Picker>
                       </label>
                       <button
                         aria-label={"Roll " + s}
@@ -344,13 +345,13 @@ export default function Lab({ d, index, msg }) {
                 >
                   <label>
                     Blank
-                    <select name="slot">
+                    <Picker name="slot">
                       {slots.map((s, i) => (
                         <option value={i} key={s}>
                           {s}
                         </option>
                       ))}
-                    </select>
+                    </Picker>
                   </label>
                   <label>
                     Your idea

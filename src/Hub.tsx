@@ -1,3 +1,4 @@
+import {Picker} from "./Picker"
 import { Raid } from "./Extras";
 import { InlineForm } from "./InlineForm";
 import React, { useState, useEffect } from "react";
@@ -370,7 +371,7 @@ export function Hub({ a, send, index }) {
                         Play challenge
                       </a>
                     )}
-                    <select
+                    <Picker
                       aria-label="Send challenge"
                       value=""
                       onChange={(e) =>
@@ -385,7 +386,7 @@ export function Hub({ a, send, index }) {
                           {names(c).join(" · ")}
                         </option>
                       ))}
-                    </select>
+                    </Picker>
                   </>
                 ) : direction === "incoming" ? (
                   <button onClick={() => send({ action: "friend", tag })}>
@@ -458,7 +459,7 @@ export function Ticket({ x, send, staff, founder }) {
         }
       }}
     >
-      <select
+      <Picker
         disabled={confirming}
         aria-label="Ticket action"
         required
@@ -472,7 +473,7 @@ export function Ticket({ x, send, staff, founder }) {
         {ops.map((k) => (
           <option key={k}>{k}</option>
         ))}
-      </select>
+      </Picker>
       {kind === "assign" && (
         <label>
           Staff Discord ID
@@ -495,7 +496,7 @@ export function Ticket({ x, send, staff, founder }) {
         />
       )}
       {["priority", "rate"].includes(kind) && (
-        <select required value={body} onChange={(e) => B(e.target.value)}>
+        <Picker required value={body} onChange={(e) => B(e.target.value)}>
           <option value="">Choose</option>
           {(kind === "rate"
             ? ["1", "2", "3", "4", "5"]
@@ -503,7 +504,7 @@ export function Ticket({ x, send, staff, founder }) {
           ).map((k) => (
             <option key={k}>{k}</option>
           ))}
-        </select>
+        </Picker>
       )}
       {kind && (
         <button className="btn">
@@ -584,7 +585,8 @@ export function Request({ send, mod = false }) {
           }
         }}
       >
-        <select
+        <Picker
+          aria-label={mod ? "Moderation action" : "Ticket category"}
           disabled={working}
           name="kind"
           value={kind}
@@ -600,7 +602,7 @@ export function Request({ send, mod = false }) {
           ).map((k) => (
             <option key={k}>{k}</option>
           ))}
-        </select>
+        </Picker>
         {mod && (
           <input
             name="target"
@@ -735,13 +737,13 @@ export function Manage({ d, send }) {
           ))}
           <label>
             Day Zero badge
-            <select
+            <Picker
               value={cfg.early}
               onChange={(e) => set("early", e.target.value)}
             >
               <option value="1">Open</option>
               <option value="0">Closed</option>
-            </select>
+            </Picker>
           </label>
           <label>
             Isla filters · one phrase per line
@@ -777,10 +779,10 @@ export function Manage({ d, send }) {
           </details>
           {save(["minxp", "maxxp", "cool", "watch", "early", "filter"])}
           <h4>Discord access</h4>
-          <select value={role} onChange={(e) => R(e.target.value)}>
+          <Picker value={role} onChange={(e) => R(e.target.value)}>
             <option value="support">Support</option>
             <option value="mod">Moderation</option>
-          </select>
+          </Picker>
           <p>
             {d.roles8.find(([id]) => id === d.links[role])?.[1] ||
               "Founders only"}{" "}
@@ -812,14 +814,14 @@ export function Manage({ d, send }) {
                   </label>
                   <label>
                     Reasoning
-                    <select
+                    <Picker
                       value={cfg["effort:" + k]}
                       onChange={(e) => set("effort:" + k, e.target.value)}
                     >
                       {["auto", "low", "medium", "high"].map((z) => (
                         <option key={z}>{z}</option>
                       ))}
-                    </select>
+                    </Picker>
                   </label>
                   {save(["quota:" + k, "effort:" + k])}
                 </>

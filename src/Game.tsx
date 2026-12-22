@@ -1,3 +1,4 @@
+import {Picker} from "./Picker"
 import { Raid } from "./Extras";
 import { music, fx, speak, lines } from "./Sound";
 import React, { useState, useEffect } from "react";
@@ -228,7 +229,7 @@ export function Game({ d, send, busy, msg, work = false }) {
                     {["Job", "Target", "Floor", "Threat", "Twist"][i]}
                   </small>
                   {work && lobby ? (
-                    <select
+                    <Picker
                       aria-label={
                         ["Job", "Target", "Floor", "Threat", "Twist"][i]
                       }
@@ -242,7 +243,7 @@ export function Game({ d, send, busy, msg, work = false }) {
                           {x}
                         </option>
                       ))}
-                    </select>
+                    </Picker>
                   ) : (
                     <b>{label}</b>
                   )}

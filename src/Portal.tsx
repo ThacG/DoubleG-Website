@@ -1,3 +1,4 @@
+import {Picker} from "./Picker"
 import { PortalMenu } from "./PortalMenu";
 import { Dashboard, Playtest, Challenges, Inbox } from "./Dashboard";
 import { Security } from "./Security";
@@ -595,16 +596,16 @@ function SettingsPanel({ data: d, send, bot }) {
               }[key]
             }
             {key === "mode" ? (
-              <select name="setting" defaultValue={d.settings[key]}>
+              <Picker name="setting" defaultValue={d.settings[key]}>
                 <option>off</option>
                 <option>observe</option>
                 <option>enforce</option>
-              </select>
+              </Picker>
             ) : ["xp", "weekly"].includes(key) ? (
-              <select name="setting" defaultValue={d.settings[key]}>
+              <Picker name="setting" defaultValue={d.settings[key]}>
                 <option value="1">Enabled</option>
                 <option value="0">Disabled</option>
-              </select>
+              </Picker>
             ) : (
               <input
                 type="number"
@@ -627,7 +628,7 @@ function SettingsPanel({ data: d, send, bot }) {
           </p>
           <label>
             Model
-            <select
+            <Picker
               value={d.pins[k] || "auto"}
               onChange={(e) =>
                 send({ action: "model", key: k, value: e.target.value })
@@ -636,7 +637,7 @@ function SettingsPanel({ data: d, send, bot }) {
               {["auto", ...d.models].map((m) => (
                 <option key={m}>{m}</option>
               ))}
-            </select>
+            </Picker>
           </label>
         </>
       )}
@@ -678,7 +679,7 @@ export function Portal({ path }) {
     servers.length > 1 || serverIndex !== 0 ? (
       <label>
         Server
-        <select
+        <Picker
           disabled={busy}
           value={serverIndex}
           onChange={(e) => {
@@ -697,7 +698,7 @@ export function Portal({ path }) {
               {s}
             </option>
           ))}
-        </select>
+        </Picker>
       </label>
     ) : null;
   // Only update readouts. Never replace the form or discard local edits.
@@ -1005,7 +1006,7 @@ export function Portal({ path }) {
         >
           <label>
             Category
-            <select name="kind">
+            <Picker name="kind">
               {[
                 "idea",
                 "enemy",
@@ -1016,7 +1017,7 @@ export function Portal({ path }) {
               ].map((k) => (
                 <option key={k}>{k}</option>
               ))}
-            </select>
+            </Picker>
           </label>
           <label>
             Your idea
@@ -1221,14 +1222,14 @@ export function Portal({ path }) {
           {finder}
           <label>
             Stage
-            <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <Picker value={filter} onChange={(e) => setFilter(e.target.value)}>
               <option value="">All stages</option>
               {Array.from(new Set((d.road || []).map((x) => x.stage))).map(
                 (t: string) => (
                   <option key={t}>{t}</option>
                 ),
               )}
-            </select>
+            </Picker>
           </label>
           {d.road
             ?.filter((x) => matches(x) && (!filter || x.stage === filter))

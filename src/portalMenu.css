@@ -1,4 +1,4 @@
-.portal details.portalMenu {
+.portal div.portalMenu {
   position: relative;
   padding: 0;
   border: none;
@@ -7,7 +7,7 @@
   z-index: 4;
   font-size: 15px;
 }
-.portalMenu summary,
+.portalMenu .accountTrigger,
 .portalMenu button,
 .portalMenu a {
   display: flex;
@@ -20,15 +20,15 @@
   border-radius: 10px;
   font-weight: 750;
 }
-.portalMenu summary::-webkit-details-marker {
+.portalMenu .accountTrigger::-webkit-details-marker {
   display: none;
 }
-.portalMenu summary {
+.portalMenu .accountTrigger {
   background: var(--soft, #e4efff);
   border: 1px solid var(--border, #bfd6ff);
   min-height: 48px;
 }
-.portalMenu summary span,
+.portalMenu .accountTrigger span,
 .portalMenu button[aria-expanded="true"] {
   color: var(--blue);
 }
@@ -36,7 +36,7 @@
   margin-left: auto;
   flex: none;
 }
-.portalMenu[open] summary svg:last-child,
+.portalMenu[data-open="true"] .accountTrigger svg:last-child,
 .portalMenu button[aria-expanded="true"] svg:last-child {
   transform: rotate(180deg);
 }

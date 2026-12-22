@@ -1,3 +1,4 @@
+import { Picker } from "./Picker";
 import { finish, isReturn } from "./authReturn.mjs";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -54,7 +55,7 @@ function Theme() {
           : theme === "system"
             ? "◐"
             : "☾"}
-      <select
+      <Picker
         aria-label="Appearance"
         value={theme}
         onChange={(e) => {
@@ -69,7 +70,7 @@ function Theme() {
         <option value="midnight">Midnight</option>
         <option value="violet">Violet</option>
         <option value="frost">Frost shift</option>
-      </select>
+      </Picker>
     </label>
   );
 }
@@ -240,6 +241,26 @@ function Brand() {
 function Nav({ path, user }) {
   const [open, toggle] = useState(false);
   useEffect(() => toggle(false), [path]);
+  useEffect(() => {
+    if (!open) return;
+    function close(e) {
+      if (!e.target.closest?.("header nav,header .menu")) toggle(false);
+    }
+    function escape(e) {
+      if (e.key === "Escape") {
+        toggle(false);
+        document.querySelector<HTMLButtonElement>("header .menu")?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("focusin", close);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("focusin", close);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
   return (
     <header
       onClick={(e) => {
@@ -256,9 +277,10 @@ function Nav({ path, user }) {
           ["/crew", "AI Crew"],
           ["/community", "Community"],
           ["/updates", "Updates"],
-        ].map(([p, t]) => (
+        ].map(([p, t], i) => (
           <L
             key={p}
+            style={{ "--delay": i * 18 + "ms" }}
             c={(p === "/" ? path === p : path.startsWith(p)) ? "active" : ""}
             to={p}
           >

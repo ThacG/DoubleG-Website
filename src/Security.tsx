@@ -1,3 +1,4 @@
+import {Picker} from "./Picker"
 import React, { useEffect, useState } from "react";
 import { L, go } from "./main";
 import { auth } from "./session";
@@ -132,13 +133,13 @@ export function Security({ unlock = null }: any) {
                 {!pending && verified.length > 1 && (
                   <label>
                     Authenticator
-                    <select value={id} onChange={(e) => T(e.target.value)}>
+                    <Picker value={id} onChange={(e) => T(e.target.value)}>
                       {verified.map((f) => (
                         <option key={f.id} value={f.id}>
                           {f.friendly_name || f.id.slice(0, 8)}
                         </option>
                       ))}
-                    </select>
+                    </Picker>
                   </label>
                 )}
                 <form
