@@ -103,7 +103,7 @@ export function Game({ d, send, busy, msg, work = false }) {
     if (a) {
       const data = await send({
         action,
-        version: 10,
+        version: action === "launch" ? 10 : (run?.version ?? 10),
         nonce: run?.nonce,
         ...extra,
       });
@@ -181,6 +181,29 @@ export function Game({ d, send, busy, msg, work = false }) {
         <h3>{work ? "Workshop" : "Contract Chaos"}</h3>
         {lobby && !work && <Raid a={a} />}
         {msg && <p role="status">{msg}</p>}
+        {msg && a && (
+          <button
+            className="btn"
+            disabled={busy}
+            onClick={async () => {
+              const data = await send({});
+              if (data) {
+                R(null);
+                S("menu");
+                T("");
+              }
+            }}
+          >
+            Reconnect and check saved floor
+          </button>
+        )}
+        {lobby &&
+          a?.active &&
+          ["play", "won"].includes(a.active.phase) &&
+          Date.now() / 1000 - a.active.at >= 900 && (
+            <p>This run expired after 15 minutes. Start another shift.</p>
+          )}
+        {lobby && <L to="/lab">Try Contract Lab ↗</L>}
         {stage === "proof" ? (
           <>
             <p>

@@ -1,0 +1,249 @@
+.six {
+  max-width: 1120px;
+  margin: auto;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 110px;
+}
+.lab6 {
+  padding: clamp(22px, 5vw, 72px) max(16px, 3vw);
+  min-height: 85svh;
+}
+.six h2 {
+  font-size: clamp(50px, 8vw, 106px);
+  margin: 12px 0 24px;
+}
+.six h3 {
+  font:
+    400 clamp(26px, 4vw, 42px)/1.12 Anton,
+    sans-serif;
+  text-transform: uppercase;
+  margin: 18px 0;
+}
+.six section,
+.six details,
+.six aside {
+  border: 1px solid #7b92be70;
+  border-radius: 18px;
+  background: #748bb00d;
+  padding: clamp(14px, 2vw, 24px);
+  margin: 12px 0;
+  min-width: 0;
+}
+.six details > summary {
+  cursor: pointer;
+  font-weight: 850;
+  min-height: 38px;
+  align-content: center;
+}
+.six summary img,
+.crew6 img {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  vertical-align: middle;
+  margin-right: 10px;
+}
+.six fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+.six nav,
+.rail6,
+.crew6 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  position: static;
+  margin: 16px 0;
+}
+.rail6 {
+  justify-content: space-between;
+}
+.crew6 {
+  flex-wrap: nowrap;
+  font-weight: 750;
+}
+.six button,
+.six nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #6984a918;
+  color: inherit;
+  font-weight: 800;
+  font-size: 15px;
+  min-height: 46px;
+  padding: 10px 15px;
+  border-radius: 12px;
+  border: 1px solid #8395ae88;
+  max-width: 100%;
+  white-space: normal;
+}
+.six button[aria-pressed="true"],
+.six button:hover {
+  background: #0756dc;
+  color: white;
+}
+.six button.gold6 {
+  background: #ffcf28;
+  color: #08152a;
+}
+.six p {
+  line-height: 1.55;
+  font-size: 16px;
+  margin: 14px 0;
+}
+.six p a,
+.six > a,
+.six fieldset > a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.six input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+}
+.six label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  padding: 9px 0;
+}
+.six pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 380px;
+  overflow: auto;
+  padding: 14px;
+  border-left: 3px solid #176fff;
+}
+.six textarea {
+  min-height: 140px;
+}
+.six progress {
+  width: 100%;
+  accent-color: #075cf6;
+}
+.split6 {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 20px;
+  align-items: start;
+}
+.slot6 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 50px;
+  gap: 8px;
+  align-items: end;
+  margin-bottom: 14px;
+}
+.slot6 label {
+  gap: 5px;
+}
+.slot6 select {
+  height: 48px;
+  padding: 8px 12px;
+}
+.lift6 {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  align-content: center;
+  padding: 24px 12px;
+  min-height: 350px;
+  border-radius: 14px;
+  background: radial-gradient(#4287ff, #063fc7);
+  color: white;
+  border: 6px solid #101c34;
+  box-shadow: 0 5px #ffcd29;
+}
+.lift6 small,
+.lift6 p {
+  color: #fff;
+}
+.lift6 > div {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: clamp(40px, 5vw, 72px);
+  margin-top: 24px;
+}
+.lift6 span:first-child {
+  transform: rotate(-13deg);
+}
+.lift6 span:last-child {
+  transform: rotate(14deg);
+}
+.lift6:before,
+.lift6:after {
+  content: "";
+  position: absolute;
+  inset: 0 50% 0 0;
+  background: repeating-linear-gradient(
+    110deg,
+    #142545 0 32px,
+    #17294f 32px 64px
+  );
+  border: 1px solid #5473a4;
+  z-index: -1;
+}
+.lift6:after {
+  inset: 0 0 0 50%;
+  --move: 105%;
+}
+.lift6.open6:before,
+.lift6.open6:after {
+  z-index: 1;
+  animation: reveal6 0.65s ease-in-out forwards;
+}
+@keyframes reveal6 {
+  to {
+    transform: translateX(var(--move, -105%));
+  }
+}
+@media (max-width: 750px) {
+  .split6 {
+    display: block;
+  }
+  .six nav {
+    display: flex;
+    gap: 6px;
+  }
+  .six nav button {
+    padding: 9px 12px;
+  }
+  .lift6 {
+    min-height: 260px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lift6.open6:before,
+  .lift6.open6:after {
+    display: none;
+  }
+}
+.open6[data-place="1"],.open6[data-place="8"]{background:radial-gradient(ellipse at bottom,#c04b86,#531348)}
+.open6[data-place="2"]{background:radial-gradient(#ffffff85 1px,transparent 2px) 0 0/33px 31px,linear-gradient(#0a102d,#3b2c8a)}
+.open6[data-place="3"],.open6[data-place="4"]{background:linear-gradient(#00697e,#052d59)}
+.open6[data-place="9"]{background:radial-gradient(ellipse at bottom,#bd3912,#43102c)}
+.open6>div{position:relative;width:100%;height:116px;isolation:isolate}
+.open6>div:after{content:"";position:absolute;inset:57% 0 -10%;background:repeating-linear-gradient(90deg,#fff4 0 1px,transparent 1px 25px),repeating-linear-gradient(#fff4 0 1px,transparent 1px 16px);transform:perspective(70px) rotateX(42deg);z-index:-2}
+.open6 span:nth-child(2){position:absolute;opacity:.65;z-index:-1;top:-20%;font-size:1.35em}
+.open6 span:first-child{margin-right:22%}
+@media(prefers-reduced-motion:no-preference){
+.open6 span:first-child{animation:hop6 1.35s .55s ease-in-out infinite alternate}
+.open6 span:last-child{animation:chase6 1.35s .55s ease-in-out infinite alternate}
+.open6[data-twist="2"] span:first-child{animation:float6 2s .5s ease-in-out infinite alternate}
+.open6[data-twist="3"] span:first-child{animation:whirl6 2s infinite}
+@keyframes hop6{to{transform:translate(32%,-15%) rotate(12deg)}}
+@keyframes chase6{to{transform:translate(-40%,0) rotate(-16deg)}}
+@keyframes float6{to{transform:translate(10%,-45%) rotate(24deg)}}
+@keyframes whirl6{to{transform:rotate(360deg)}}
+}

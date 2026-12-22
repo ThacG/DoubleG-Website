@@ -572,3 +572,21 @@ body:has(.film[open]) {
     display: none;
   }
 }
+.radio5 button.portrait6 {
+  padding: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  width: 60px;
+  height: 60px;
+  flex: none;
+  border: 2px solid #ffcf28;
+}
+.portrait6 img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.portrait6:hover,
+.radio5.on .portrait6 {
+  box-shadow: 0 0 0 5px #ffcf2840;
+}

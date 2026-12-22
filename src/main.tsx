@@ -14,7 +14,9 @@ import {
 import "@fontsource/anton/latin-400.css";
 import "@fontsource-variable/dm-sans/index.css";
 import "./style.css";
-import { Public } from "./Hub";
+const Public = React.lazy(() =>
+  import("./Hub").then((m) => ({ default: m.Public })),
+);
 import "./v8.css";
 function themeInit() {
   try {
@@ -71,9 +73,19 @@ function Theme() {
     </label>
   );
 }
-import { Security } from "./Security";
-import { Status, PublicRoad } from "./Dashboard";
-import { Portal, auth } from "./Portal";
+const Security = React.lazy(() =>
+  import("./Security").then((m) => ({ default: m.Security })),
+);
+const Status = React.lazy(() =>
+  import("./Dashboard").then((m) => ({ default: m.Status })),
+);
+const PublicRoad = React.lazy(() =>
+  import("./Dashboard").then((m) => ({ default: m.PublicRoad })),
+);
+const Portal = React.lazy(() =>
+  import("./Portal").then((m) => ({ default: m.Portal })),
+);
+import { auth } from "./session";
 const preview = !import.meta.env.VITE_SUPABASE_URL;
 const invite =
   import.meta.env.VITE_DISCORD_INVITE || "https://discord.gg/p6VegkhEuH";
@@ -364,9 +376,9 @@ function Home() {
           </h1>
           <p>Pick the job. Beat the clock. Get back to the lift.</p>
           <div className="row">
-            <L c="btn primary" to="/contracts">
+            <L c="btn primary" to="/lab">
               <Dice5 />
-              Roll a contract
+              Contract Lab
             </L>
             <Discord />
           </div>
@@ -487,7 +499,7 @@ function Info({ path }) {
             <div className="row">
               <L c="btn primary" to="/contracts">
                 <Dice5 />
-                Roll a contract
+                Contract Lab
               </L>
               <L c="btn" to="/roadmap">
                 Roadmap
@@ -626,17 +638,25 @@ function App() {
     <>
       <Lift path={path} />
       <Nav path={path} user={user} />
-      <div key={path}>
-        {path === "/" ? (
-          <Home />
-        ) : path.startsWith("/u/") ? (
-          <Public tag={path.split("/")[2]} />
-        ) : path === "/crew" || path.startsWith("/crew/") ? (
-          <Crew who={path.split("/")[2]} />
-        ) : (
-          <Info path={path} />
-        )}
-      </div>
+      <React.Suspense
+        fallback={
+          <main className="wrap" role="status">
+            Opening floor…
+          </main>
+        }
+      >
+        <div key={path}>
+          {path === "/" ? (
+            <Home />
+          ) : path.startsWith("/u/") ? (
+            <Public tag={path.split("/")[2]} />
+          ) : path === "/crew" || path.startsWith("/crew/") ? (
+            <Crew who={path.split("/")[2]} />
+          ) : (
+            <Info path={path} />
+          )}
+        </div>
+      </React.Suspense>
       <footer>
         <Brand />
         <L to="/about">About</L>
@@ -644,6 +664,7 @@ function App() {
         <L to="/leaderboard">Leaderboard</L>
         <L to="/dashboard">Dashboard</L>
         <L to="/security">Security</L>
+        <L to="/lab">Contract Lab</L>
         <L to="/status">Status</L>
         <L to="/playtest">Playtests</L>
         <L to="/privacy">Privacy</L>

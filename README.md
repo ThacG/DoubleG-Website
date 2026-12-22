@@ -1,4 +1,8 @@
-# DoubleG Studio V4
+# DoubleG Website V6
+
+[Current release and phone setup](V6.md) · [Roadmap](FUTURE.md)
+
+## Earlier setup reference
 
 Start with [V4 dashboard and phone setup](V4.md), [V3, email codes and launch checks](V3.md) and [future work](FUTURE.md). React and Vite serve the public studio and Contract Chaos, a guest-friendly canvas game. Linked Discord members can earn verified rewards through Yuki on Railway.
 

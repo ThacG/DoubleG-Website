@@ -1,4 +1,11 @@
-# Website after V5
+# Website after V6
+
+## V6 · 22 December 2026
+
+- Mission Control, worker inspection, tasks and proposal review, build evidence, published milestones, event scheduling, ticket assignment, policy controls, settings search, original portrait interactions, account controls and route splitting.
+- Contract Lab adds solo and blind party drafts, shares and PNG cards, local favourites, requests and weekly entries. Contract Chaos remains separate. English only. No character redraws or new audio generation.
+- Tested production build, 28 web tests including 100,000 catalogue cases, simulated DOM flows for Lab, founder screens, crew, dashboard and arcade. The Playwright script requires Chromium and was not run here. Keep existing variables. See [phone checks](V6.md).
+- Verify actual Android and Safari behaviour, live guild access, paid integrations and sustained traffic. Full account deletion requires operator review. Facial rigging and live action multiplayer races remain open.
 
 ## Dashboard navigation · 22 December 2026
 
@@ -32,11 +39,11 @@
 
 - Verify production SMTP, mobile autofill, Discord account linking, password recovery and membership changes with test accounts. Exercise iOS Safari, Android Chrome and desktop keyboard controls on real devices.
 - Playtest fairness and readability across the 30,000 combinations. Spawn and replay checks cannot guarantee that every layout is fun. Tune the credit economy, accessibility, audio, collision cues, touch ergonomics and difficulty with players.
-- Split the main bundle, measure mobile load times, add full browser integration tests and add a clear reconnect experience for expired runs. Keep verified runs tied to the same engine version as the server.
+- Measure split bundle performance and expand automated browser integration coverage. Keep verified runs tied to the same engine version as the server.
 
 ## Community and staff
 
-- Add per-topic notifications, blocks, broader historical searches, worker uptime charts and custom date ranges. Add pass deletion and self-serve export with retention rules.
-- Expand the ticket inbox after privacy review. Conversations, full transcripts, staff assignment and destructive actions currently use Discord. Role grants also stay there. Extend guarded per-bot undo to whole-studio snapshots with separate approval.
+- Expand historical search, uptime charts and date ranges. Extend erasure and export to all account providers.
+- Expand the ticket inbox after privacy review. Conversations, full transcripts, destructive actions currently use Discord. Staff role grants stay there. Extend guarded per-bot undo to whole-studio snapshots with separate approval.
 - Consider full character rigs, more dialogue and live multiplayer races. Current races compare daily scores asynchronously.
 - Add Roblox verification, in-game entitlements and secure fulfilment only after the game backend exists. GG has no cash or Robux value. No automated release to Roblox is enabled.

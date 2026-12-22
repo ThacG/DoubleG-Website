@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { L, go } from "./main";
-import { auth } from "./Portal";
+import { auth } from "./session";
 
 export function Security({ unlock = null }: any) {
   const [loading, H] = useState(true),

@@ -24,7 +24,7 @@ export default async function relay(req) {
         signal: AbortSignal.timeout(6000),
       });
       if (!result.ok) return reply(503, "Status unavailable.");
-      const { status, at, items } = await result.json();
+      const { status, at, items, release } = await result.json();
       if (road && Array.isArray(items))
         return Response.json(
           {
@@ -46,6 +46,7 @@ export default async function relay(req) {
             ),
           ),
           at: Number(at),
+          release: release===11?11:null,
         },
         { headers: { "Cache-Control": "public, max-age=30" } },
       );

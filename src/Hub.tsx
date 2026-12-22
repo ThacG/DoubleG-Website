@@ -419,7 +419,8 @@ export function Hub({ a, send, index }) {
     </>
   );
 }
-export function Ticket({ x, send, staff }) {
+export function Ticket({ x, send, staff, founder }) {
+  const [confirming, ask] = useState(false);
   const [kind, K] = useState(""),
     [body, B] = useState("");
   if (!x.channel) return null;
@@ -430,6 +431,7 @@ export function Ticket({ x, send, staff }) {
         : ["rate", "reopen"]
       : staff
         ? [
+            ...(founder ? ["assign"] : []),
             "claim",
             "unclaim",
             "priority",
@@ -445,7 +447,11 @@ export function Ticket({ x, send, staff }) {
     <InlineForm
       onSubmit={async (e) => {
         e.preventDefault();
-        if (confirm(kind + " ticket #" + x.id + "?")) {
+        if (!confirming) {
+          ask(true);
+          return;
+        } else {
+          ask(false);
           if (!(await send({ action: "ticket", id: x.id, kind, body }))) return;
           K("");
           B("");
@@ -453,6 +459,7 @@ export function Ticket({ x, send, staff }) {
       }}
     >
       <select
+        disabled={confirming}
         aria-label="Ticket action"
         required
         value={kind}
@@ -466,6 +473,18 @@ export function Ticket({ x, send, staff }) {
           <option key={k}>{k}</option>
         ))}
       </select>
+      {kind === "assign" && (
+        <label>
+          Staff Discord ID
+          <input
+            value={body}
+            required
+            pattern="[0-9]{15,20}"
+            disabled={confirming}
+            onChange={(e) => B(e.target.value)}
+          />
+        </label>
+      )}
       {["reply", "staff_note"].includes(kind) && (
         <textarea
           required
@@ -486,7 +505,16 @@ export function Ticket({ x, send, staff }) {
           ))}
         </select>
       )}
-      {kind && <button className="btn">Apply</button>}
+      {kind && (
+        <button className="btn">
+          {confirming ? "Confirm " + kind + " #" + x.id : "Apply"}
+        </button>
+      )}
+      {confirming && (
+        <button type="button" onClick={() => ask(false)}>
+          Cancel
+        </button>
+      )}
     </InlineForm>
   );
 }
@@ -813,8 +841,7 @@ export function Manage({ d, send }) {
               {new Date(x.at * 1000).toLocaleString()}
               <button
                 onClick={() =>
-                  confirm("Restore these sections?") &&
-                  send({ action: "restore", id: x.id })
+                  send({ action: "restore", id: x.id, before: d.config8 })
                 }
               >
                 Restore #{x.id}

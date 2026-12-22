@@ -20,6 +20,7 @@ export function PortalMenu({ d, path, staff, canEdit, base }) {
       Icon: User,
       links: [
         ["/account", "My pass"],
+        ["/account/data", "Data & alerts"],
         ["/security", "Security"],
         ...(d.v9 ? [["/inbox", "Inbox"]] : []),
       ],
@@ -28,6 +29,8 @@ export function PortalMenu({ d, path, staff, canEdit, base }) {
       name: "Arcade",
       Icon: Gamepad2,
       links: [
+        ["/lab", "Contract Lab"],
+        ["/events", "Studio events"],
         ["/hub", "Rewards & locker"],
         ["/workshop", "Workshop"],
         ...(d.v9 ? [["/challenges", "Challenges"]] : []),
@@ -38,6 +41,7 @@ export function PortalMenu({ d, path, staff, canEdit, base }) {
       Icon: Users,
       links: [
         ["/community", "Pitch & vote"],
+        ["/progress", "Development"],
         ["/ideas", "Idea tracker"],
         ...(d.v9 ? [["/playtest", "Playtests"]] : []),
         ["/leaderboard", "Discord XP rankings"],
@@ -50,6 +54,9 @@ export function PortalMenu({ d, path, staff, canEdit, base }) {
             Icon: Server,
             links: [
               ["/dashboard", "Overview"],
+              ...(d.founder || d.moderator
+                ? [["/dashboard/desk", "Case history"]]
+                : []),
               ...(canEdit || d.founder
                 ? [[base + "/bots", "Bot settings"]]
                 : []),
@@ -65,6 +72,7 @@ export function PortalMenu({ d, path, staff, canEdit, base }) {
             name: "Studio",
             Icon: Shield,
             links: [
+              ["/admin/mission", "Mission Control"],
               ["/admin", "AI usage"],
               ["/admin/settings", "Studio controls"],
               ["/admin/approvals", "Approvals"],
@@ -74,6 +82,7 @@ export function PortalMenu({ d, path, staff, canEdit, base }) {
         ]
       : []),
   ];
+  const [q, search] = useState("");
   const current = [base, base + "/overview"].includes(path)
     ? "/dashboard"
     : path;
@@ -122,6 +131,13 @@ export function PortalMenu({ d, path, staff, canEdit, base }) {
           if ((e.target as Element).closest("a")) menu.current.open = false;
         }}
       >
+        <input
+          type="search"
+          aria-label="Find a setting"
+          placeholder="Find settings…"
+          value={q}
+          onChange={(e) => search(e.target.value)}
+        />
         {groups.map(({ name, Icon, links }) => (
           <section key={name}>
             <button
@@ -133,17 +149,30 @@ export function PortalMenu({ d, path, staff, canEdit, base }) {
               {name === "Account" && unread > 0 && <b>{unread}</b>}
               <ChevronDown size={16} />
             </button>
-            {expanded === name &&
-              links.map(([to, text]) => (
-                <L
-                  key={to}
-                  to={to}
-                  aria-current={current === to ? "page" : undefined}
-                >
-                  <span>{text}</span>
-                  {current === to && <Check size={16} />}
-                </L>
-              ))}
+            {(q || expanded === name) &&
+              links
+                .filter(([to, t]) =>
+                  (
+                    name +
+                    " " +
+                    t +
+                    (t === "Bot settings"
+                      ? " xp welcome moderation limits farewell"
+                      : "")
+                  )
+                    .toLowerCase()
+                    .includes(q.toLowerCase()),
+                )
+                .map(([to, text]) => (
+                  <L
+                    key={to}
+                    to={to}
+                    aria-current={current === to ? "page" : undefined}
+                  >
+                    <span>{text}</span>
+                    {current === to && <Check size={16} />}
+                  </L>
+                ))}
           </section>
         ))}
       </div>

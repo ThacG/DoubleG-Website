@@ -1,4 +1,3 @@
-import { Avatar } from "./Extras";
 import React, { useState, useEffect, useRef } from "react";
 import { Volume2, VolumeX, Play, Pause } from "lucide-react";
 export const lines = {
@@ -200,12 +199,42 @@ export function Radio({ name }) {
     addEventListener("speaker", check);
     return () => removeEventListener("speaker", check);
   }, []);
+  const [guest, reply] = useState("");
   const key = name.toLowerCase() + index;
+  function interact() {
+    players.voice?.pause();
+    const next = (index + 1) % 4;
+    set(next);
+    const buddy = {
+      Yuki: "Nova",
+      Nova: "Echo",
+      Echo: "Mira",
+      Mira: "Atlas",
+      Atlas: "Sage",
+      Sage: "Isla",
+      Isla: "Yuki",
+    }[name];
+    reply(next === 3 ? buddy : "");
+    if (enabled) speak(name.toLowerCase() + next);
+  }
   return (
     <div className={"radio5 " + (talking ? "on" : "")}>
       <div>
-        <Avatar name={name} mood={index} />
-        <b>Studio radio</b>
+        <button
+          className="portrait6"
+          aria-label={"Next line from " + name}
+          onClick={interact}
+        >
+          <img alt="" src={"/" + name + ".webp"} />
+        </button>
+        <b>
+          {new Date().getHours() < 12
+            ? "Morning"
+            : new Date().getHours() < 18
+              ? "Afternoon"
+              : "Evening"}{" "}
+          radio
+        </b>
         <span aria-hidden="true">
           {[1, 2, 3, 4, 5].map((n) => (
             <i key={n} style={{ animationDelay: n * 0.13 + "s" }} />
@@ -213,6 +242,23 @@ export function Radio({ name }) {
         </span>
       </div>
       <p aria-live="polite">{lines[key]}</p>
+      {guest && index === 3 && (
+        <button
+          onClick={() => {
+            if (!enabled) toggleSound();
+            speak(guest.toLowerCase() + 2);
+          }}
+        >
+          <img
+            width="30"
+            height="30"
+            loading="lazy"
+            alt=""
+            src={"/" + guest + ".webp"}
+          />
+          {guest} · {lines[guest.toLowerCase() + 2]}
+        </button>
+      )}
       <div>
         <button
           onClick={() => {

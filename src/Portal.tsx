@@ -8,30 +8,13 @@ import { requestCode, verifyCode, changePassword } from "./emailCode.mjs";
 import { Game } from "./Game";
 import { Hub, Manage, Ticket, Request } from "./Hub";
 import React, { useEffect, useState, useRef } from "react";
-import { createClient } from "@supabase/supabase-js";
+import { auth, url } from "./session";
+import { pages } from "./api11";
+const Lab = React.lazy(() => import("./Lab"));
+const Operations = React.lazy(() => import("./Operations"));
 import { ArrowUpRight, RefreshCw, Eye, EyeOff } from "lucide-react";
 import { crew, Discord, go, L, Page } from "./main";
 import "./portal.css";
-const url = import.meta.env.VITE_SUPABASE_URL,
-  key = import.meta.env.VITE_SUPABASE_ANON_KEY;
-export const auth =
-  url && key
-    ? createClient(url, key, {
-        global: {
-          fetch: (input, init) =>
-            fetch(input, {
-              ...init,
-              signal: init?.signal ?? AbortSignal.timeout?.(25000),
-            }),
-        },
-        auth: {
-          flowType: "pkce",
-          detectSessionInUrl: false,
-          persistSession: true,
-          autoRefreshToken: true,
-        },
-      })
-    : null;
 const back = location.origin + "/account";
 const usd = (n) => "$" + (n / 1e6).toFixed(4);
 function Field({
@@ -781,28 +764,22 @@ export function Portal({ path }) {
       clearInterval(timer);
     };
   }, [d?.guild, busy, path, serverIndex, user?.id]);
-  async function send(body: any = {}, index = serverIndex) {
+  const [prompt, ask] = useState<any>();
+  async function send(body: any = {}, index = serverIndex, confirmed = false) {
     if (busy) return;
     if (!auth) {
       N("Sample data only. Changes require the live Discord connection.");
       return;
     }
     if (
-      ["setting", "model", "budget", "approval", "review"].includes(
+      ["setting", "model", "budget", "approval", "review", "restore"].includes(
         body.action,
       ) &&
-      !confirm(
-        "Apply " +
-          body.action +
-          " change to " +
-          d.server +
-          "? " +
-          (body.key || body.id) +
-          " → " +
-          String(body.value),
-      )
-    )
+      !confirmed
+    ) {
+      ask({ body, index, guild: d.guild });
       return;
+    }
     W(true);
     N("");
     try {
@@ -943,6 +920,8 @@ export function Portal({ path }) {
   const game = ["/workshop", "/contracts"].includes(path);
   if (
     !game &&
+    path !== "/lab" &&
+    !pages[path] &&
     ![
       "/hub",
       "/ideas",
@@ -969,6 +948,15 @@ export function Portal({ path }) {
       <Page label="DoubleG" title="Checking your pass…">
         <p>Loading your employee record.</p>
       </Page>
+    );
+  if (path === "/lab")
+    return (
+      <Lab
+        key={d?.guild || "guest"}
+        d={auth ? d : null}
+        index={serverIndex}
+        msg={msg}
+      />
     );
   if (game)
     return (
@@ -1104,7 +1092,8 @@ export function Portal({ path }) {
       <b>
         #{x.id} · {x.kind}
       </b>{" "}
-      {x.stage} <Ticket x={x} send={send} staff={dash} />
+      {x.stage}{" "}
+      <Ticket x={x} send={send} staff={dash} founder={dash && d.founder} />
       {x.channel && (
         <a
           className="ink"
@@ -1159,7 +1148,8 @@ export function Portal({ path }) {
         {user && signout}
       </div>
       <h2>
-        {title ||
+        {pages[path]?.[0] ||
+          title ||
           (path === "/hub"
             ? "Employee hub"
             : path === "/ideas"
@@ -1176,8 +1166,36 @@ export function Portal({ path }) {
       </h2>
       <PortalMenu {...{ d, path, staff, canEdit, base }} />
       {notes}
+      {prompt && prompt.guild === d.guild && (
+        <div role="alert">
+          <p>
+            Apply {prompt.body.action} {prompt.body.id || prompt.body.key} →{" "}
+            {String(prompt.body.value ?? "saved configuration")} on {d.server}?
+          </p>
+          <button
+            className="ink"
+            onClick={() => {
+              ask(null);
+              send(prompt.body, prompt.index, true);
+            }}
+          >
+            Confirm
+          </button>{" "}
+          <button className="ink" onClick={() => ask(null)}>
+            Cancel
+          </button>
+        </div>
+      )}
       {busy && <p>Syncing with Yuki…</p>}
-      {title && !d.v9 ? (
+      {pages[path] ? (
+        <Operations
+          key={d.guild + ":" + d.uid}
+          d={d}
+          path={path}
+          index={serverIndex}
+          send={send}
+        />
+      ) : title && !d.v9 ? (
         <p>
           Waiting for the V9 Railway deployment. Refresh after Yuki reconnects.
         </p>

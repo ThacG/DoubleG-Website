@@ -269,6 +269,16 @@ function BotForm({ bot, d, send, busy }) {
                 the default.
               </p>
               {["welcome8", "farewell8"].map(field)}
+              {["welcome8", "farewell8"].map(
+                (k) =>
+                  cfg[k] && (
+                    <blockquote key={k}>
+                      {cfg[k]
+                        .replaceAll("{user}", "@Employee")
+                        .replaceAll("{server}", d.server)}
+                    </blockquote>
+                  ),
+              )}
             </section>
           </>
         )}
@@ -578,7 +588,7 @@ export function Status() {
           : info
             ? "Last checked " +
               date(info.at) +
-              " · Heartbeats refresh every minute."
+              " · Website V6 · "+(info.release===11?"AI Studio V11":"Bridge version unconfirmed")+" · Refreshes every minute."
             : "Status unavailable. The bridge may be reconnecting."}
       </p>
       <div className="cols">
