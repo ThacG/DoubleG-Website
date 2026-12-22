@@ -2,6 +2,8 @@
 
 ## V6.1 · 22 December 2026
 
+- Production Lab check confirmed Catch to Rescue and menu dismissal. Follow-up reads the full multi-part label for assistive technology.
+
 - Music attempts playback on load, respects saved mute and volume and retries blocked playback on interaction. Added page fallbacks, animated mobile navigation, account categories and sound panel motion. All 32 selectors use the shared themed picker with keyboard controls, viewport positioning and reduced motion support.
 - Tested the Vite build, 29 Node tests and simulated browser interactions with mock audio and account data. Checked blocked startup recovery, theme, Lab, ticket category form data, bot selection and navigation.
 - No configuration changes. Refresh an existing tab. Mobile browsers may require a tap before audible playback. Check physical Android and Safari touch behaviour and audio after deployment. Prototype V2 remains separate.

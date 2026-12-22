@@ -24,8 +24,13 @@ export function Picker(props: React.ComponentProps<"select">) {
     show(el.selectedOptions[0]?.text || "Choose…");
     title(
       props["aria-label"] ||
-        trigger.current.closest("label")?.firstChild?.textContent?.trim() ||
-        props.name || "Choose",
+        Array.from(trigger.current.closest("label")?.childNodes ?? [])
+          .filter((node) => node.nodeType === 3)
+          .map((node) => node.textContent)
+          .join("")
+          .trim() ||
+        props.name ||
+        "Choose",
     );
   });
   useLayoutEffect(() => {
