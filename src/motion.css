@@ -177,8 +177,9 @@ body .theme8 button.pick6 {
     pointer-events: auto;
     transform: none;
   }
+  body header nav .active::after { bottom: 5px; }
   body header nav a {
-    width: 100%;
+    width: fit-content;
     padding: 13px 0;
     transition:
       transform 0.24s var(--ease6),

@@ -1,5 +1,9 @@
 # Website after V6
 
+## Mobile navigation hotfix
+
+Restored label-width links and moved the underline inside the padded row. Build and Node tests passed. No setup. Verify on Android.
+
 ## V6.1 · 22 December 2026
 
 - Production Lab check confirmed Catch to Rescue and menu dismissal. Follow-up reads the full multi-part label for assistive technology.
