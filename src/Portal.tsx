@@ -1,3 +1,4 @@
+import { PortalMenu } from "./PortalMenu";
 import { Dashboard, Playtest, Challenges, Inbox } from "./Dashboard";
 import { Security } from "./Security";
 import { validate, FormIssue, authIssue } from "./authFields.mjs";
@@ -722,7 +723,8 @@ export function Portal({ path }) {
       !auth ||
       !d?.guild ||
       busy ||
-      !["/dashboard", "/hub", "/contracts"].includes(path)
+      (!["/dashboard", "/hub", "/contracts"].includes(path) &&
+        !path.startsWith("/dashboard/"))
     )
       return;
     const controller = new AbortController();
@@ -1172,44 +1174,7 @@ export function Portal({ path }) {
                       ? "Server dashboard"
                       : "Employee pass")}
       </h2>
-      <div className="tabs">
-        {[
-          ["/account", "My pass"],
-          ...(staff ? [["/dashboard", "Dashboard"]] : []),
-          ["/security", "Security"],
-          ...(d.v9
-            ? [
-                ["/inbox", "Inbox" + (d.inbox.some((x) => !x[3]) ? " •" : "")],
-                ...sections.slice(1),
-              ]
-            : []),
-          ["/hub", "Rewards"],
-          ["/workshop", "Workshop"],
-          ["/ideas", "Ideas"],
-          ["/community", "Community"],
-          ["/leaderboard", "Rankings"],
-          ...(staff
-            ? [
-                [base + "/overview", "Overview"],
-                [base + "/tickets", "Tickets"],
-              ]
-            : []),
-          ...(d.moderator ? [[base + "/moderation", "Moderation"]] : []),
-          ...(canEdit || d.founder ? [[base + "/bots", "Bot settings"]] : []),
-          ...(d.founder
-            ? [
-                ["/admin", "AI usage"],
-                ["/admin/settings", "Studio controls"],
-                ["/admin/approvals", "Approvals"],
-                ["/admin/history", "Audit log"],
-              ]
-            : []),
-        ].map(([p, t]) => (
-          <L key={p} c={p === path ? "chosen" : ""} to={p}>
-            {t}
-          </L>
-        ))}
-      </div>
+      <PortalMenu {...{ d, path, staff, canEdit, base }} />
       {notes}
       {busy && <p>Syncing with Yuki…</p>}
       {title && !d.v9 ? (
@@ -1447,7 +1412,7 @@ export function Portal({ path }) {
           <L c="btn" to={base + "/overview"}>
             Manage {d.server}
           </L>
-        ) : (page === "dashboard" || page === "bots") && canEdit ? (
+        ) : page === "bots" && canEdit ? (
           <Dashboard {...{ d, busy, send }} />
         ) : page === "bots" && d.founder ? (
           <>

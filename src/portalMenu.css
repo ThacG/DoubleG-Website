@@ -1,0 +1,93 @@
+.portal details.portalMenu {
+  position: relative;
+  padding: 0;
+  border: none;
+  width: min(100%, 390px);
+  margin: 0 0 20px;
+  z-index: 4;
+  font-size: 15px;
+}
+.portalMenu summary,
+.portalMenu button,
+.portalMenu a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 10px;
+  font-weight: 750;
+}
+.portalMenu summary::-webkit-details-marker {
+  display: none;
+}
+.portalMenu summary {
+  background: var(--soft, #e4efff);
+  border: 1px solid var(--border, #bfd6ff);
+  min-height: 48px;
+}
+.portalMenu summary span,
+.portalMenu button[aria-expanded="true"] {
+  color: var(--blue);
+}
+.portalMenu svg:last-child {
+  margin-left: auto;
+  flex: none;
+}
+.portalMenu[open] summary svg:last-child,
+.portalMenu button[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.portalMenu b {
+  font-size: 12px;
+  border-radius: 16px;
+  padding: 2px 7px;
+  background: #1255db;
+  color: white;
+}
+.portalMenu > div {
+  position: absolute;
+  top: calc(100% + 6px);
+  width: 100%;
+  background: var(--surface, white);
+  border: 1px solid var(--border, #c9dafa);
+  box-shadow: 0 14px 40px #06143233;
+  border-radius: 14px;
+  padding: 7px;
+  max-height: 53dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.portalMenu a {
+  font-size: 14px;
+  padding-left: 40px;
+}
+.portalMenu a span {
+  flex: 1;
+  line-height: 44px;
+}
+.portalMenu :is(a, button):hover {
+  background: var(--soft, #eef5ff);
+}
+.portalMenu a[aria-current="page"] {
+  background: #1255db;
+  color: white;
+}
+.botPicker {
+  display: none;
+}
+@media (max-width: 820px) {
+  .console9 .rail9 {
+    display: none;
+  }
+  .console9 .botPicker {
+    display: grid;
+    margin: 0;
+    gap: 6px;
+  }
+  .console9 {
+    margin-top: 12px;
+  }
+}

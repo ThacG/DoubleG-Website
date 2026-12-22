@@ -1,5 +1,10 @@
 # Website after V5
 
+## Dashboard navigation · 22 December 2026
+
+- Grouped destinations by account, arcade, community, server and studio permissions. Dashboard now opens Overview. Existing overview links still work. Bot settings has a dedicated route and mobile picker.
+- Checked production build, website tests and simulated member, delegated staff and founder flows. No configuration changes. Verify touch behaviour on real devices.
+
 ## Homepage trailer · 22 December 2026
 
 - Added a 45-second concept trailer beside the development badge. The MP4 loads on demand and pauses site audio while open. Verified the build, 27 tests and MP4 decoding. No configuration needed. Check fullscreen playback on physical phones.

@@ -422,13 +422,21 @@ export function Dashboard({ d, busy, send }) {
   if (!chosen)
     return (
       <article>
-        <h3>Staff tools</h3>Use the tabs above. A founder can grant chat
-        controls for individual bots.
+        <h3>Staff tools</h3>Use the navigation menu above. A founder can grant
+        chat controls for individual bots.
       </article>
     );
   const bot = chosen[0].toLowerCase();
   return (
     <div className="console9">
+      <label className="botPicker">
+        Choose a bot
+        <select value={chosen[0]} onChange={(e) => S(e.target.value)}>
+          {all.map(([name]) => (
+            <option key={name}>{name}</option>
+          ))}
+        </select>
+      </label>
       <div className="rail9">
         <strong>Bot settings</strong>
         {all.map(([n, title]) => {
