@@ -184,6 +184,7 @@ export default function Operations({ d, index, path, send }) {
                 "Tasks",
                 "Workers",
                 "Ideas",
+                "Words",
                 "Builds",
                 "Server",
                 "Review",
@@ -652,6 +653,44 @@ export default function Operations({ d, index, path, send }) {
                       </Picker>
                     </label>
                   </Form>
+                </>
+              )}
+              {tab === "Words" && (
+                <>
+                  <h3>Written in the game, not built yet</h3>
+                  <p>
+                    What players put in a contract that the game does not know.
+                    Planned makes a ticket. Planned and Built show on the public
+                    Lab page, everything else stays here.
+                  </p>
+                  {search}
+                  {(a.words || []).filter(find).map((w) => (
+                    <div className="rail6" key={w.blank + w.word}>
+                      <b>{w.n}×</b> {w.word}
+                      <small>
+                        {w.blank} · {w.week} this week · last {date(w.last)} ·{" "}
+                        {w.state}
+                        {w.ticket ? " · #" + w.ticket : ""}
+                      </small>
+                      {["planned", "built", "hidden", "new"]
+                        .filter((s) => s !== w.state)
+                        .map((s) => (
+                          <button
+                            key={s}
+                            onClick={() =>
+                              ask("Mark “" + w.word + "” as " + s + "?", "word", {
+                                blank: w.blank,
+                                word: w.word,
+                                state: s,
+                              })
+                            }
+                          >
+                            {{ planned: "Plan", built: "Built", hidden: "Hide", new: "Reset" }[s]}
+                          </button>
+                        ))}
+                    </div>
+                  ))}
+                  {!a.words?.length && <p>No words yet.</p>}
                 </>
               )}
               {tab === "Review" && (

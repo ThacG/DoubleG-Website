@@ -40,6 +40,31 @@ function picture(c) {
   line(a.level.toUpperCase() + "     •     " + link(c), 1000, 38, "#ffce24");
   download(can.toDataURL(), "DoubleG-" + c + ".png");
 }
+// Words players wrote in the Roblox game that the founders want to build. Silent when there are none.
+function Wanted() {
+  const [words, W] = state<any[]>([]);
+  useEffect(() => {
+    fetch("/.netlify/functions/words", { signal: AbortSignal.timeout(8000) })
+      .then((r) => (r.ok ? r.json() : { words: [] }))
+      .then((a) => W(Array.isArray(a.words) ? a.words : []))
+      .catch(() => {});
+  }, []);
+  if (!words.length) return null;
+  return (
+    <section>
+      <h3>You asked for this</h3>
+      <p>Words players wrote into contracts in the game, most written first.</p>
+      <ul className="rail6">
+        {words.map((w) => (
+          <li key={w.blank + w.word}>
+            <b>{w.word}</b> ×{w.n} ·{" "}
+            {w.state === "built" ? "In the game" : "Planned"}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 export default function Lab({ d, index, msg }) {
   const shared = new URLSearchParams(location.href.split("?")[1]).get("card");
   const valid = /^[0-9]{5}$/.test(shared || "");
@@ -451,6 +476,7 @@ export default function Lab({ d, index, msg }) {
           </aside>
         </div>
       )}
+      <Wanted />
     </main>
   );
 }

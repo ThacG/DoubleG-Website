@@ -1,5 +1,12 @@
 # Website after V6
 
+## Game words · 30 December 2026
+
+- New function `words`. Roblox game servers send counts of words the game does not know with their own key. It checks key, size and shape and passes them to Yuki. GET lists only what founders approved, cached for five minutes.
+- Mission Control has a Words tab with totals, the last seven days and Plan, Built, Hide and Reset. The Lab page shows the planned and built words, and nothing while there are none.
+- Tested the Vite build and 34 Node tests, five of them new. The tab and the list were not checked in a signed-in browser. No player names or IDs pass through.
+- Operator steps: deploy AI-Game-Studio with words12 first. Set `GAME_WORDS_KEY` in Netlify to a random value of at least 32 characters, not the bridge secret. Save the same value as the Roblox secret `WordsKey` for the domain doubleg.cc and allow HTTP requests in the experience.
+
 ## Mobile navigation hotfix
 
 Restored label-width links and moved the underline inside the padded row. Build and Node tests passed. No setup. Verify on Android.

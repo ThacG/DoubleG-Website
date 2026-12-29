@@ -247,3 +247,13 @@
 @keyframes float6{to{transform:translate(10%,-45%) rotate(24deg)}}
 @keyframes whirl6{to{transform:rotate(360deg)}}
 }
+.six ul.rail6,
+ul.rail6 {
+  list-style: none;
+  padding: 0;
+}
+ul.rail6 li {
+  border: 1px solid #7b92be70;
+  border-radius: 999px;
+  padding: 8px 14px;
+}
